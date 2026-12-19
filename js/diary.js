@@ -81,7 +81,7 @@ async function init() {
     collection(db, 'users', userId, 'programs'),
     query(
       collection(db, 'users', userId, 'daily_logs'),
-      orderBy('date', 'desc'),
+      orderBy('__name__', 'desc'),
       limit(120)
     ),
     doc(db, 'users', userId, 'settings', 'app'),
@@ -94,12 +94,19 @@ async function init() {
       const activeDoc = progSnap?.docs?.find(d => d.data()?.active);
       if (activeDoc) programData = activeDoc.data();
       settingsData = settSnap?.exists() ? settSnap.data() : {};
-      _dietPlanCache = dietSnap?.docs?.find(d => d.data()?.active)?.data() || null;
+      const activeDiets = (dietSnap?.docs || [])
+        .map(d => d.data())
+        .filter(d => d?.active);
+      activeDiets.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+      _dietPlanCache = activeDiets[0] || null;
 
       if (logsSnap?.docs) {
         logsSnap.docs.forEach(d => {
           const data = d.data();
-          if (data && data.date) allRecentLogs[data.date] = data;
+          const dt = data?.date || d.id;
+          if (data && /^\d{4}-\d{2}-\d{2}$/.test(dt)) {
+            allRecentLogs[dt] = { ...data, date: dt };
+          }
         });
       }
 
@@ -126,11 +133,11 @@ async function init() {
       renderGrid(currentMonth.getFullYear(), currentMonth.getMonth());
     } catch(e) { /* non-critical */ }
 
-    // Load latest body checks in background
+    // Load latest body checks in background (collection reale: 'checks')
     try {
       const userId = getUserId();
       const checkSnap = await getDocs(query(
-        collection(db, 'users', userId, 'body_checks'),
+        collection(db, 'users', userId, 'checks'),
         orderBy('date', 'desc'),
         limit(30)
       ));
@@ -204,13 +211,16 @@ async function loadCalendar() {
   monthLogs = {};
   const q = query(
     collection(db, 'users', getUserId(), 'daily_logs'),
-    where('date', '>=', `${monthStr}-01`),
-    where('date', '<=', `${monthStr}-31`),
-    orderBy('date')
+    where('__name__', '>=', `${monthStr}-01`),
+    where('__name__', '<=', `${monthStr}-31`)
   );
 
   const render = (snap) => {
-    snap.docs.forEach(d => { monthLogs[d.data().date] = d.data(); });
+    snap.docs.forEach(d => {
+      const data = d.data();
+      const dt = data?.date || d.id;
+      if (dt) monthLogs[dt] = { ...data, date: dt };
+    });
     renderGrid(y, m);
   };
 
@@ -731,6 +741,8 @@ async function refreshPredictiveDashboards({ persist = true } = {}) {
       dailyLogs: logsArray,
       checks: window._recentBodyChecks || [],
       settings: settingsData || {},
+      activeDiet: _dietPlanCache,
+      activeProgram: programData,
       persistToFirestore: persist
     });
 

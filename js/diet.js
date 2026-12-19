@@ -522,12 +522,17 @@ function buildDietWidgets() {
     saturatedFat: hasSatData ? parseInt(satText) || 0 : null
   };
 
-  // Target con fallback a PHASE_CONFIG
-  const tK = target.kcal || PHASE_CONFIG.kcal[dayType === 'on' ? 'training' : 'rest'];
-  const tP = target.protein || PHASE_CONFIG.macro[dayType === 'on' ? 'training' : 'rest'].protein;
-  const tC = target.carbs || PHASE_CONFIG.macro[dayType === 'on' ? 'training' : 'rest'].carbs;
-  const tF = target.fats || PHASE_CONFIG.macro[dayType === 'on' ? 'training' : 'rest'].fats;
+  // Target rigorosamente dal piano dieta attivo dell'utente (nessun valore di altri utenti)
+  const tK = target.kcal || 0;
+  const tP = target.protein || 0;
+  const tC = target.carbs || 0;
+  const tF = target.fats || 0;
   const tSF = target.saturatedFat || PHASE_CONFIG.saturatedFatMax || 20;
+
+  // Banda proteine dinamica basata sul piano attivo dell'utente
+  const explicitMinP = diet.target_giornalieri?.proteine_minimo_ogni_giorno_g;
+  const protBandMin = explicitMinP != null ? Number(explicitMinP) : Math.round(tP * 0.9);
+  const protBandMax = explicitMinP != null ? Math.max(tP + 8, protBandMin) : Math.round(tP * 1.1);
 
   // Percentuali e residui
   const pK = tK > 0 ? con.kcal / tK : 0;
@@ -545,7 +550,7 @@ function buildDietWidgets() {
   // Colore barra: ok/warn/alert
   const bCol = (p, isProt) => {
     if (isProt) {
-      if (con.protein >= PHASE_CONFIG.protein_band.min && con.protein <= PHASE_CONFIG.protein_band.max) return COLORS.ok;
+      if (con.protein >= protBandMin && con.protein <= protBandMax) return COLORS.ok;
       if (p > 1.1) return COLORS.alert;
       return COLORS.t1;
     }
@@ -564,9 +569,10 @@ function buildDietWidgets() {
     </div>`;
 
   const dayLabel = dayType === 'on' ? 'GIORNO ON' : 'GIORNO OFF';
+  const otherLabel = dayType === 'on' ? 'OFF' : 'ON';
 
-  // Stato proteine rispetto alla banda
-  const protState = getStatus(con.protein, PHASE_CONFIG.protein_band.min, { tolerance: PHASE_CONFIG.protein_band.max - PHASE_CONFIG.protein_band.min });
+  // Stato proteine rispetto alla banda dell'utente
+  const protState = getStatus(con.protein, protBandMin, { tolerance: Math.max(10, protBandMax - protBandMin) });
 
   // Guida contestuale Fase 4 (se il piano attivo ha schemi speciali / kit contenimento / viaggio / donazione)
   let guideHtml = '';
@@ -620,22 +626,29 @@ function buildDietWidgets() {
 
   box.innerHTML = `
     <div class="w-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <div class="w-section" style="margin:0">${dayLabel}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="w-section" style="margin:0">${dayLabel}</div>
+          <button class="btn btn-ghost btn-xs" style="font-size:10px;padding:3px 8px" onclick="window.toggleDayTypeFromDiet && window.toggleDayTypeFromDiet()">⇄ Passa a ${otherLabel}</button>
+        </div>
         <div class="w-unit">${tK} kcal target</div>
       </div>
       ${bar('kcal', pK, rK, '', bCol(pK))}
       ${bar('P', pP, rP, 'g', bCol(pP, true), 12)}
       ${bar('C', pC, rC, 'g', bCol(pC), 6)}
       ${bar('G', pF, rF, 'g', bCol(pF), 6)}
-      ${hasSatData ? bar('Saturi', pSF, rSF, 'g (max ' + tSF + 'g)', pSF > 1.0 ? COLORS.alert : 'rgba(255,165,0,0.8)', 6) : ''}
+      ${hasSatData ? bar('Sat', pSF, rSF, 'g (max ' + tSF + 'g)', pSF > 1.0 ? COLORS.alert : 'rgba(255,165,0,0.8)', 6) : ''}
       <div class="w-status">
         ${statusDot(protState)}
-        <span>proteine: ${con.protein}g · banda ${PHASE_CONFIG.protein_band.min}–${PHASE_CONFIG.protein_band.max}g</span>
+        <span>proteine: ${con.protein}g / ${tP}g · fascia ${protBandMin}–${protBandMax}g</span>
       </div>
     </div>
     ${guideHtml}`;
 }
+
+// Re-render live quando cambia ON/OFF o vengono spuntati/modificati pasti
+window.addEventListener('kova:dayTypeChanged', () => buildDietWidgets());
+window.addEventListener('kova:nutritionUpdated', () => buildDietWidgets());
 
 
 (async function() {

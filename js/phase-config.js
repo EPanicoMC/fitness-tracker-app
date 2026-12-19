@@ -1,8 +1,75 @@
-// Configurazione Fase 4 — Transizione (feste) (17/12/2026 – 03/01/2027)
-// Tutte le soglie e i parametri di fase centralizzati qui.
-// I widget leggono da questo file — nessun valore hardcoded nei componenti.
+// Configurazione di fase neutra (multi-utente) + helper di risoluzione per utente.
+// I dati personali di fase (es. Fase 4 Transizione di Enrico) vivono SOLO su Firestore
+// dentro users/{email}/settings/app.phase_config e users/{email}/programs/{id}.phase_config.
+// Gli altri utenti NON ricevono mai parametri di un altro atleta.
 
 export const PHASE_CONFIG = {
+  name: 'Standard',
+  version: null,
+  mode: 'standard',
+  no_weighin: false,
+  no_progression: false,
+  palestra_fuori: false,
+  start_date: null,
+  end_date: null,
+  weeks: null,
+  weeks_exact: null,
+
+  rotation: [],
+  max_session_minutes: 60,
+  min_gap_same_type_hours: 48,
+
+  blocks: [],
+  baseline_week_start: null,
+  baseline_week_end: null,
+  reference_exercises: [],
+  reference_values_17_12: null,
+
+  weight: {},
+  waist: {},
+  tdee_kcal: null,
+  kcal: {
+    training: 0,
+    rest: 0,
+    weekly_avg: 0,
+    tolerance: 100,
+  },
+  macro: {
+    training: { protein: 0, carbs: 0, fats: 0, saturatedFat: 20 },
+    rest: { protein: 0, carbs: 0, fats: 0, saturatedFat: 20 },
+    avg: { protein: 0, carbs: 0, fats: 0, saturatedFat: 20 },
+  },
+  protein_band: null,
+  saturatedFatMax: 20, // WHO recommendation: <10% total energy
+
+  steps_daily: 10000,
+  sleep: { warning: 5.5, critical: 5.0 },
+  symptoms: { session_stop: 3, rest_critical: 5 },
+
+  gate: {},
+  early_exit: {
+    force_critical_pct: -10,
+    force_min_exercises: 2,
+    sleep_critical_nights: 5,
+    sleep_critical_hours: 5.0,
+    adherence_critical_weeks: 2,
+    adherence_critical_pct: 70,
+  },
+  rules: [],
+  s5: {},
+  drinks: { max_per_night: 4 },
+  meals_out: {},
+  increments: {
+    macchine_piastre: 'una piastra',
+    manubri: 2,
+    cavi: 2.5,
+    hack_pressa: 5,
+    trazioni: { reps_first_until: 10, then_kg: 2.5 },
+  },
+};
+
+// Preset specifico usato SOLO da seed-fase4.html per scrivere su Firestore di enricopanico@gmail.com
+export const ENRICO_FASE4_PHASE_CONFIG = {
   name: 'Fase 4 - Transizione (feste)',
   version: '2026-12-17-r2',
   mode: 'transition',
@@ -14,12 +81,10 @@ export const PHASE_CONFIG = {
   weeks: 3,
   weeks_exact: 2.5,
 
-  // Rotazione sedute
   rotation: ['FB-A', 'FB-B'],
   max_session_minutes: 55,
   min_gap_same_type_hours: 48,
 
-  // Blocchi settimanali
   blocks: [
     {
       weeks: [1, 2, 3],
@@ -31,11 +96,9 @@ export const PHASE_CONFIG = {
     }
   ],
 
-  // Baseline forza — 17/12/2026 (fine Fase 3, palestra di casa)
   baseline_week_start: '2026-12-10',
   baseline_week_end: '2026-12-17',
 
-  // 8 esercizi di riferimento (valori 17/12/2026, palestra di casa)
   reference_exercises: [
     'Trazioni alla sbarra',
     'Hack squat',
@@ -58,7 +121,6 @@ export const PHASE_CONFIG = {
     'Spider curl': '14 kg × 14',
   },
 
-  // Peso (transizione: nessuna pesata 18/12-03/01, ripresa 04/01, baseline 10/01)
   weight: {
     baseline_date: '2026-12-17',
     start_avg: 74.07,
@@ -73,13 +135,11 @@ export const PHASE_CONFIG = {
     ignore_scale_until: '2027-01-10',
   },
 
-  // Vita
   waist: {
     start: 82.5,
     target: 83.5,
   },
 
-  // Target calorici e macro (TDEE tarato 2.460 kcal)
   tdee_kcal: 2460,
   kcal: {
     training: 2404,
@@ -92,32 +152,19 @@ export const PHASE_CONFIG = {
     rest: { protein: 200, carbs: 195, fats: 70, saturatedFat: 20 },
     avg: { protein: 202, carbs: 223, fats: 65, saturatedFat: 20 },
   },
-  protein_band: { min: 150, max: 215 },
-  saturatedFatMax: 20, // WHO recommendation: <10% total energy
+  protein_band: { min: 150, max: 213 },
+  saturatedFatMax: 20,
 
-  // Soglie giornaliere
   steps_daily: 10000,
   sleep: { warning: 5.5, critical: 5.0 },
   symptoms: { session_stop: 3, rest_critical: 5 },
 
-  // Cancello rientro Fase 5 (baseline 10/01/2027)
   gate: {
     date: '2027-01-10',
     waist_target: 83.5,
     force_max_drop_pct: -5,
   },
 
-  // Uscita anticipata
-  early_exit: {
-    force_critical_pct: -10,
-    force_min_exercises: 2,
-    sleep_critical_nights: 5,
-    sleep_critical_hours: 5.0,
-    adherence_critical_weeks: 2,
-    adherence_critical_pct: 70,
-  },
-
-  // Regole Fase 4 — Transizione
   rules: [
     {
       id: 'proteine_minime',
@@ -160,38 +207,11 @@ export const PHASE_CONFIG = {
       params: { donation_date: '2026-12-21' },
     },
   ],
-
-  // Condizioni S5 (non attiva in Fase 4)
-  s5: {
-    adherence_min_pct: 90,
-    adherence_window_weeks: 2,
-    sleep_min: 6.0,
-    symptoms_max: 3,
-    no_force_drop: true,
-  },
-
-  // Serate e drink
-  drinks: {
-    max_per_night: 4,
-    expected_nights_per_month: 6,
-  },
-
-  // Pasti liberi
-  meals_out: {
-    expected_per_week: 3,
-  },
-
-  // Incrementi per tipo attrezzo (ripartono il 04/01 in palestra di casa)
-  increments: {
-    macchine_piastre: 'una piastra',
-    manubri: 2,
-    cavi: 2.5,
-    hack_pressa: 5,
-    trazioni: { reps_first_until: 10, then_kg: 2.5 },
-  },
+  drinks: { max_per_night: 4, expected_nights_per_month: 6 },
+  meals_out: { expected_per_week: 3 },
 };
 
-// Mapping esercizio → gruppo muscolare (Fase 3 + Fase 4)
+// Mapping esercizio → gruppo muscolare (anatomia universale, valida per tutti gli utenti)
 export const MUSCLE_GROUPS = {
   // Quadricipiti
   'Hack squat': 'quadricipiti',
@@ -245,31 +265,34 @@ export const MUSCLE_GROUPS = {
   'Calf alla pressa': 'polpacci',
 };
 
-// Superset: ogni componente conta per il suo gruppo
 export const SUPERSET_GROUPS = {
   'Superset: Curl EZ + French press ai cavi': { a: 'bicipiti', b: 'tricipiti' },
   'Superset: Spider curl + Pushdown corda': { a: 'bicipiti', b: 'tricipiti' },
   'Superset tricipiti: estensione sopra la testa al cavo + pushdown con corda': { a: 'tricipiti', b: 'tricipiti' },
 };
 
-// Gruppi esclusi dal rapporto dorso (tirate vert vs oriz)
 export const DORSO_EXCLUDED = ['delt_posteriore'];
 
-// Volume target settimanale (serie dirette) per gruppo — Fase 4 (2 sedute + micro / 3 sedute)
 export const VOLUME_TARGETS = [
-  { group: 'deltoide_laterale', label: 'Delt laterale', target: 16, with_s5: 18, priority: 1 },
-  { group: 'dorso_verticale', label: 'Dorso verticale', target: 6, with_s5: 9, priority: 2 },
-  { group: 'dorso_orizzontale', label: 'Dorso orizzontale', target: 6, with_s5: 9, priority: 2 },
+  { group: 'deltoide_laterale', label: 'Delt laterale', target: 14, priority: 1 },
+  { group: 'dorso_verticale', label: 'Dorso verticale', target: 8, priority: 2 },
+  { group: 'dorso_orizzontale', label: 'Dorso orizzontale', target: 8, priority: 2 },
   { group: 'delt_posteriore', label: 'Delt post / centro schiena', target: 6, priority: 3 },
-  { group: 'quadricipiti', label: 'Quadricipiti', target: 6, priority: 4 },
-  { group: 'femorali', label: 'Femorali', target: 6, priority: 5 },
-  { group: 'petto', label: 'Petto', target: 3, priority: 7 },
-  { group: 'tricipiti', label: 'Tricipiti', target: 4, priority: 8 },
-  { group: 'bicipiti', label: 'Bicipiti', target: 3, priority: 8 },
+  { group: 'quadricipiti', label: 'Quadricipiti', target: 10, priority: 4 },
+  { group: 'femorali', label: 'Femorali', target: 8, priority: 5 },
+  { group: 'petto', label: 'Petto', target: 8, priority: 7 },
+  { group: 'tricipiti', label: 'Tricipiti', target: 6, priority: 8 },
+  { group: 'bicipiti', label: 'Bicipiti', target: 6, priority: 8 },
 ];
 
-// Helper: fonde in modo sicuro PHASE_CONFIG di default ("Fase 4 - Transizione") con eventuali
-// override presenti in settings.phase_config o program.phase_config (campi nuovi opzionali).
+// Restituisce SOLO la configurazione di fase personalizzata dell'utente (da Firestore), oppure null se non ne ha una.
+export function getUserPhaseConfig({ program = null, settings = null } = {}) {
+  const override = program?.phase_config || settings?.phase_config || null;
+  if (!override || typeof override !== 'object') return null;
+  return getPhaseConfig({ customConfig: override });
+}
+
+// Fonde PHASE_CONFIG neutro con eventuali override specifici dell'utente (program.phase_config / settings.phase_config).
 export function getPhaseConfig({ program = null, settings = null, customConfig = null } = {}) {
   const override = customConfig || program?.phase_config || settings?.phase_config || null;
   if (!override || typeof override !== 'object') return PHASE_CONFIG;
@@ -285,7 +308,7 @@ export function getPhaseConfig({ program = null, settings = null, customConfig =
       rest: { ...PHASE_CONFIG.macro.rest, ...(override.macro?.rest || {}) },
       avg: { ...PHASE_CONFIG.macro.avg, ...(override.macro?.avg || {}) }
     },
-    protein_band: { ...PHASE_CONFIG.protein_band, ...(override.protein_band || {}) },
+    protein_band: override.protein_band ? { ...(override.protein_band) } : PHASE_CONFIG.protein_band,
     sleep: { ...PHASE_CONFIG.sleep, ...(override.sleep || {}) },
     symptoms: { ...PHASE_CONFIG.symptoms, ...(override.symptoms || {}) },
     gate: { ...PHASE_CONFIG.gate, ...(override.gate || {}) },
@@ -305,17 +328,19 @@ export function getPhaseConfig({ program = null, settings = null, customConfig =
 // Helper: settimana corrente della fase
 export function getCurrentPhaseWeek(today, cfg = PHASE_CONFIG) {
   const activeCfg = cfg || PHASE_CONFIG;
+  if (!activeCfg.start_date) return 0;
   const start = new Date(activeCfg.start_date + 'T00:00:00');
   const now = new Date(today + 'T00:00:00');
   const diff = Math.floor((now - start) / 86400000);
   if (diff < 0) return 0;
-  return Math.min(Math.floor(diff / 7) + 1, activeCfg.weeks || 3);
+  return Math.min(Math.floor(diff / 7) + 1, activeCfg.weeks || 12);
 }
 
 // Helper: blocco corrente per numero settimana
 export function getCurrentBlock(weekNum, cfg = PHASE_CONFIG) {
   const activeCfg = cfg || PHASE_CONFIG;
-  return (activeCfg.blocks || []).find(b => b.weeks.includes(weekNum)) || null;
+  if (!weekNum) return null;
+  return (activeCfg.blocks || []).find(b => Array.isArray(b.weeks) && b.weeks.includes(weekNum)) || null;
 }
 
 // Helper: verifica cancelli di successo e condizioni di uscita anticipata della fase
@@ -327,7 +352,7 @@ export function checkSuccessCriteria(metrics = {}, cfg = PHASE_CONFIG) {
   const waistOk = metrics.waistCm != null && gate.waist_target != null
     ? metrics.waistCm <= gate.waist_target
     : null;
-  const weightOk = metrics.weightKg != null && activeCfg.weight
+  const weightOk = metrics.weightKg != null && activeCfg.weight?.target_min != null && activeCfg.weight?.target_max != null
     ? (metrics.weightKg >= activeCfg.weight.target_min && metrics.weightKg <= activeCfg.weight.target_max)
     : null;
   const forceOk = metrics.maxForceDropPct != null && gate.force_max_drop_pct != null

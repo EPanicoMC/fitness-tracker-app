@@ -17,6 +17,7 @@
 import { getPhaseConfig } from './phase-config.js';
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const FULL_DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 /**
  * Calcola la chiave settimana ISO YYYY-Www per una data YYYY-MM-DD.
@@ -48,8 +49,11 @@ export function resolveIsTrainingDay(dateStr, {
   if (typeof isTrainingDay === 'boolean') return isTrainingDay;
   if (logEntry && typeof logEntry.is_training_day === 'boolean') return logEntry.is_training_day;
   if (logEntry && typeof logEntry.day_override === 'boolean') return logEntry.day_override;
-  const dow = getDayKeyFromDate(dateStr);
-  const sched = activeProgram?.schedule?.[dow];
+  const d = dateStr && typeof dateStr === 'string' ? new Date(dateStr + 'T12:00:00') : new Date();
+  const idx = isNaN(d.getTime()) ? new Date().getDay() : d.getDay();
+  const fullKey = FULL_DAY_KEYS[idx];
+  const shortKey = DAY_KEYS[idx];
+  const sched = activeProgram?.schedule?.[fullKey] ?? activeProgram?.schedule?.[shortKey];
   return Boolean(sched && sched !== 'off' && sched !== 'rest');
 }
 
@@ -219,13 +223,14 @@ export function getDailyTargets(date, context = {}) {
     };
   }
 
-  // 4. Configurazione di fase (PHASE_CONFIG / override utente)
+  // 4. Configurazione di fase dell'utente (o fallback neutro se né dieta né phase_config esistono)
   const phaseKcal = isTrainingDay
-    ? (phaseCfg?.kcal?.training ?? 2140)
-    : (phaseCfg?.kcal?.rest ?? 1800);
-  const phaseMacro = isTrainingDay
-    ? (phaseCfg?.macro?.training || { protein: 189, carbs: 219, fats: 53, saturatedFat: 18 })
-    : (phaseCfg?.macro?.rest || { protein: 173, carbs: 139, fats: 58, saturatedFat: 20 });
+    ? (phaseCfg?.kcal?.training || 2000)
+    : (phaseCfg?.kcal?.rest || 1800);
+  const rawPhaseMacro = isTrainingDay ? phaseCfg?.macro?.training : phaseCfg?.macro?.rest;
+  const phaseMacro = (rawPhaseMacro && rawPhaseMacro.protein > 0)
+    ? rawPhaseMacro
+    : { protein: 140, carbs: 200, fats: 60, saturatedFat: 20 };
 
   return {
     kcal: Math.round(Number(phaseKcal) || 2000),

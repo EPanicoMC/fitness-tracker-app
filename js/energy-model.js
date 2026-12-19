@@ -439,7 +439,7 @@ export function computeCalorieAndMacroRecommendation({
       else if (weightTarget > trendWeightKg + 0.5) goalType = 'bulk';
       else goalType = 'maintain';
     } else {
-      goalType = 'cut'; // default Fase 3 KOVA
+      goalType = 'maintain'; // default neutro multi-utente
     }
   }
 

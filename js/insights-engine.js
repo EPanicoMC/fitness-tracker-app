@@ -76,29 +76,85 @@ export function normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, 
       }
     }
 
-    // Actual nutrition
-    const hasNut = log && log.nutrition && log.nutrition.totals && log.nutrition.totals.kcal > 0;
+    // Actual nutrition — estrazione robusta (totals, legacy nutrition.kcal, meals, extra_meals)
+    let actKcal = log?.nutrition?.totals?.kcal ?? log?.nutrition?.kcal ?? 0;
+    let actPro = log?.nutrition?.totals?.protein ?? log?.nutrition?.protein ?? 0;
+    let actCarbs = log?.nutrition?.totals?.carbs ?? log?.nutrition?.carbs ?? 0;
+    let actFats = log?.nutrition?.totals?.fats ?? log?.nutrition?.fats ?? 0;
+    let actSat = log?.nutrition?.totals?.saturatedFat ?? null;
+    let actAlc = log?.nutrition?.totals?.alcohol ?? null;
+    let actAlcDrk = log?.nutrition?.totals?.alcoholDrinks ?? null;
+
+    if ((!actKcal || actKcal <= 0) && log) {
+      let sK = 0, sP = 0, sC = 0, sF = 0;
+      if (log.nutrition?.meals) {
+        for (const mItems of Object.values(log.nutrition.meals)) {
+          if (!Array.isArray(mItems)) continue;
+          for (const it of mItems) {
+            sK += Number(it.kcal) || 0;
+            sP += Number(it.protein) || 0;
+            sC += Number(it.carbs) || 0;
+            sF += Number(it.fats) || 0;
+          }
+        }
+      }
+      if (sK <= 0 && (log.meals_state || log.extra_meals)) {
+        const planMeals = dietPlan?.[isTrainingDay ? 'day_on' : 'day_off']?.meals || [];
+        planMeals.forEach((meal, i) => {
+          const st = log.meals_state?.[i] || log.meals_state?.[String(i)];
+          if (!st?.eaten) return;
+          const ov = log.meals_overrides?.[i] || log.meals_overrides?.[String(i)];
+          sK += Number(ov?.kcal ?? meal.kcal) || 0;
+          sP += Number(ov?.protein ?? meal.protein) || 0;
+          sC += Number(ov?.carbs ?? meal.carbs) || 0;
+          sF += Number(ov?.fats ?? meal.fats) || 0;
+        });
+        (log.extra_meals || []).forEach(em => {
+          if (em.eaten === false) return;
+          sK += Number(em.kcal) || 0;
+          sP += Number(em.protein) || 0;
+          sC += Number(em.carbs) || 0;
+          sF += Number(em.fats) || 0;
+        });
+      }
+      if (sK > 0) {
+        actKcal = Math.round(sK);
+        actPro = Number(sP.toFixed(1));
+        actCarbs = Number(sC.toFixed(1));
+        actFats = Number(sF.toFixed(1));
+      }
+    }
+
+    const hasNut = Number(actKcal) > 0;
     const nut = hasNut ? {
-      kcal: log.nutrition.totals.kcal || 0,
-      protein: log.nutrition.totals.protein || 0,
-      carbs: log.nutrition.totals.carbs || 0,
-      fats: log.nutrition.totals.fats || 0,
-      saturatedFat: log.nutrition.totals.saturatedFat ?? null,
-      alcohol: log.nutrition.totals.alcohol ?? null,
-      alcoholDrinks: log.nutrition.totals.alcoholDrinks ?? null,
+      kcal: Math.round(Number(actKcal)) || 0,
+      protein: Number(actPro) || 0,
+      carbs: Number(actCarbs) || 0,
+      fats: Number(actFats) || 0,
+      saturatedFat: actSat,
+      alcohol: actAlc,
+      alcoholDrinks: actAlcDrk,
     } : null;
 
     // Workout completed
     const workoutDone = !!(log?.workout?.completed);
 
-    // Incomplete day detection:
-    // 1. Today with < 3 meals
-    // 2. Any day with nutrition logged but kcal < 1000 or < 45% target (e.g. 421 kcal partial tracking)
-    // 3. Any day explicitly marked as partial or no in diary_complete
-    const targetKcal = target?.kcal || 2000;
-    const isKcalTooLow = hasNut && (nut.kcal < 1000 || nut.kcal < targetKcal * 0.45);
+    // Incomplete day detection (equo per uomini e donne, anche con diete da 1200-1500 kcal):
+    // 1. Esplicitamente marcato partial/no
+    // 2. Kcal molto basse (< 40% del target e < 700 kcal)
+    // 3. Oggi con meno di 2 pasti mangiati E sotto il 60% del target
+    const targetKcal = target?.kcal || 1800;
+    const minValidKcal = Math.min(700, Math.round(targetKcal * 0.40));
+    const isKcalTooLow = hasNut && nut.kcal < minValidKcal;
     const isExplicitlyIncomplete = log?.diary_complete === 'partial' || log?.diary_complete === 'no';
-    const isTodayIncomplete = isToday && (!hasNut || (log?.meals_state && Object.values(log.meals_state).filter(Boolean).length < 3));
+    const eatenPlanCount = log?.meals_state
+      ? Object.values(log.meals_state).filter(v => (typeof v === 'object' ? v?.eaten === true : Boolean(v))).length
+      : 0;
+    const eatenExtraCount = Array.isArray(log?.extra_meals)
+      ? log.extra_meals.filter(m => m && m.eaten !== false).length
+      : 0;
+    const totalEatenToday = eatenPlanCount + eatenExtraCount;
+    const isTodayIncomplete = isToday && (!hasNut || (totalEatenToday < 2 && nut.kcal < targetKcal * 0.60));
     const isIncomplete = isTodayIncomplete || isKcalTooLow || isExplicitlyIncomplete;
 
     return {
@@ -117,29 +173,44 @@ export function normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, 
     };
   });
 
-  // Valid days for historical analytics: logged days excluding incomplete days and future days
-  const validDays = allDays.filter(d => d.isLogged && !d.isIncomplete && !d.isFuture);
+  // Valid days for historical analytics: logged days excluding incomplete days and future days.
+  // Se non ci sono giorni "completi" ma l'utente ha comunque giorni loggati (es. giornate parziali o solo oggi),
+  // usa i giorni loggati così la vista "7 Giorni" mostra l'andamento reale invece di 0 kcal!
+  let validDays = allDays.filter(d => d.isLogged && !d.isIncomplete && !d.isFuture);
+  let usedPartialFallback = false;
+  if (validDays.length === 0) {
+    const loggedAny = allDays.filter(d => d.isLogged && !d.isFuture);
+    if (loggedAny.length > 0) {
+      validDays = loggedAny;
+      usedPartialFallback = true;
+    }
+  }
 
-  return { validDays, allDays };
+  return { validDays, allDays, usedPartialFallback };
 }
 
 /**
  * Calculates aggregate period metrics based on weighted sums of valid days only.
  */
-export function calculatePeriodMetrics(validDays, dates, todayStr) {
+export function calculatePeriodMetrics(validDays, dates, todayStr, allDays = null) {
   const daysLogged = validDays.length;
   const totalDays = dates ? dates.length : 0;
 
   if (daysLogged === 0) {
+    const refDays = Array.isArray(allDays) && allDays.length ? allDays : [];
+    const avgTgtK = refDays.length ? Math.round(refDays.reduce((a, d) => a + (d.target?.kcal || 0), 0) / refDays.length) : 0;
+    const avgTgtP = refDays.length ? Math.round(refDays.reduce((a, d) => a + (d.target?.protein || 0), 0) / refDays.length) : 0;
+    const avgTgtF = refDays.length ? Math.round(refDays.reduce((a, d) => a + (d.target?.fats || 0), 0) / refDays.length) : 0;
+    const avgTgtC = refDays.length ? Math.round(refDays.reduce((a, d) => a + (d.target?.carbs || 0), 0) / refDays.length) : 0;
     return {
       daysLogged: 0,
       totalDays,
       insufficientData: true,
-      calories: { periodActual: 0, periodTarget: 0, periodDelta: 0, averageActual: 0, averageTarget: 0, averageDelta: 0, adherence: 0 },
-      protein: { avgActual: 0, avgTarget: 0, avgDelta: 0 },
-      fat: { avgActual: 0, avgTarget: 0, avgDelta: 0 },
+      calories: { periodActual: 0, periodTarget: 0, periodDelta: 0, averageActual: 0, averageTarget: avgTgtK, averageDelta: 0, adherence: 0 },
+      protein: { avgActual: 0, avgTarget: avgTgtP, avgDelta: 0 },
+      fat: { avgActual: 0, avgTarget: avgTgtF, avgDelta: 0 },
       saturatedFat: { avgActual: null, count: 0 },
-      carbs: { avgActual: 0, avgTarget: 0, avgDelta: 0 },
+      carbs: { avgActual: 0, avgTarget: avgTgtC, avgDelta: 0 },
       training: { plannedCount: 0, completedCount: 0, missedCount: 0, completionRate: 0, daysSinceLastWorkout: null }
     };
   }
@@ -666,7 +737,8 @@ export function buildExportModel(metrics, rankedInsights, actionPlan, validDays,
       const kcalTgt = d.target?.kcal || 0;
       const kcalDelta = kcalAct - kcalTgt;
       const proAct = d.nut?.protein || 0;
-      const isInPlan = kcalDelta >= -200 && kcalDelta <= 100 && proAct >= 170;
+      const minProt = options.minProteinG || (d.target?.protein ? Math.round(d.target.protein * 0.85) : 100);
+      const isInPlan = kcalDelta >= -200 && kcalDelta <= 100 && proAct >= minProt;
       const isEvent = Boolean(d.log?.is_event || d.log?.is_event_day || d.log?.anomalous_day || (d.log?.meals_out && d.log.meals_out > 0));
 
       return {
@@ -706,8 +778,9 @@ export function buildExportModel(metrics, rankedInsights, actionPlan, validDays,
  * Main pure analysis entry point.
  */
 export function analyzeWeeklyData(dates, logs, programData, dietPlan, settings, todayStr) {
-  const { validDays, allDays } = normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, settings, todayStr);
-  const metrics = calculatePeriodMetrics(validDays, dates, todayStr);
+  const { validDays, allDays, usedPartialFallback } = normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, settings, todayStr);
+  const metrics = calculatePeriodMetrics(validDays, dates, todayStr, allDays);
+  if (usedPartialFallback) metrics.usedPartialFallback = true;
   const rawPatterns = detectPatterns(metrics, validDays);
   const mergedPatterns = mergeRelatedPatterns(rawPatterns, metrics);
   const rankedInsights = rankInsights(mergedPatterns);

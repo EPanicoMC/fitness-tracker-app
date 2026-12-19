@@ -827,7 +827,10 @@ export function runTrainingModel({
       }
 
       // Estrai il miglior e1RM (top set) per ogni esercizio nella sessione
-      const exercises = Array.isArray(d.workout.exercises) ? d.workout.exercises : [];
+      // Regola: le sedute in palestra fuori casa non aggiornano il trend e1RM/progressione di casa
+      const isOutsideGym = d.workout.palestra === 'fuori'
+        || (typeof d.workout.notes === 'string' && d.workout.notes.toLowerCase().includes('palestra fuori'));
+      const exercises = (!isOutsideGym && Array.isArray(d.workout.exercises)) ? d.workout.exercises : [];
       for (const ex of exercises) {
         if (!ex.name || (Array.isArray(ex.componenti) && ex.componenti.length > 0)) continue;
         let bestSet = null;

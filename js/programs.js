@@ -1,16 +1,17 @@
 import { requireAuth, loadSmart } from './app.js';
 import {
-  db, getUserId, collection, doc, getDocs, addDoc, setDoc, deleteDoc,
+  db, getUserId, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc,
   query, where, orderBy, limit
 } from './firebase-config.js';
 import { showToast, showModal, DAYS_IT, DAY_ORDER } from './app.js';
 import { AutoComplete, saveToLibrary } from './autocomplete.js';
-import { PHASE_CONFIG, getCurrentPhaseWeek, getCurrentBlock, calcE1RM } from './phase-config.js';
+import { getUserPhaseConfig, getCurrentPhaseWeek, getCurrentBlock, calcE1RM } from './phase-config.js';
 import { svgDivergentBars, statusDot, COLORS } from './widgets.js';
 
-let programs  = [];
-let editingId = null;
-let formSched = {};
+let programs    = [];
+let appSettings = null;
+let editingId   = null;
+let formSched   = {};
 
 // ── Load & render ──────────────────────────────────────────
 async function loadPrograms() {
@@ -24,19 +25,21 @@ async function loadPrograms() {
   }
 
   const coll = collection(db, 'users', userId, 'programs');
+  const settRef = doc(db, 'users', userId, 'settings', 'app');
 
-  const render = (snap) => {
+  const render = (snap, settSnap) => {
     programs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     programs.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
+    if (settSnap?.exists()) appSettings = settSnap.data();
     renderList();
   };
 
   el.innerHTML = '<div class="spin"></div>';
 
   try {
-    await loadSmart([coll], (snaps) => {
-      const [snap] = snaps;
-      render(snap);
+    await loadSmart([coll, settRef], (snaps) => {
+      const [snap, settSnap] = snaps;
+      render(snap, settSnap);
     });
   } catch (e) {
     console.error('loadPrograms error:', e);
@@ -386,21 +389,28 @@ window.saveProgram = async function() {
   }
 };
 
-// ── Widget forza vs baseline ──────────────────────────────
+// ── Widget forza vs baseline (SOLO per utenti con phase_config su Firestore) ──
 async function buildProgWidgets() {
   const box = document.getElementById('prog-widgets');
   if (!box) return;
   const uid = getUserId();
   if (!uid) return;
 
+  const activeP = programs.find(p => p.active) || null;
+  const userPhase = getUserPhaseConfig({ program: activeP, settings: appSettings });
+  if (!userPhase) {
+    box.innerHTML = '';
+    return;
+  }
+
   try {
     const pad = n => String(n).padStart(2, '0');
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-    const weekNum = getCurrentPhaseWeek(todayStr);
-    const block = getCurrentBlock(weekNum);
-    const refExercises = PHASE_CONFIG.reference_exercises;
-    const isPreBaseline = now < new Date(PHASE_CONFIG.baseline_week_end + 'T23:59:59');
+    const weekNum = getCurrentPhaseWeek(todayStr, userPhase);
+    const block = getCurrentBlock(weekNum, userPhase);
+    const refExercises = userPhase.reference_exercises || [];
+    const isPreBaseline = userPhase.baseline_week_end ? now < new Date(userPhase.baseline_week_end + 'T23:59:59') : false;
 
     // Carica last_sessions
     const lsSnap = await getDocs(collection(db, 'users', uid, 'last_sessions'));
@@ -427,13 +437,13 @@ async function buildProgWidgets() {
       }
     });
 
-    // Cerca dati baseline (settimana 3)
+    // Cerca dati baseline
     const baselineData = {};
-    if (!isPreBaseline) {
+    if (!isPreBaseline && userPhase.baseline_week_start && userPhase.baseline_week_end) {
       lsSnap.forEach(d => {
         const session = d.data();
         const sd = session.completed_date || '';
-        if (sd < PHASE_CONFIG.baseline_week_start || sd > PHASE_CONFIG.baseline_week_end) return;
+        if (sd < userPhase.baseline_week_start || sd > userPhase.baseline_week_end) return;
         if (!session.exercises) return;
         for (const ex of session.exercises) {
           if (!refExercises.includes(ex.name)) continue;
@@ -448,9 +458,10 @@ async function buildProgWidgets() {
     }
 
     // Riga info blocco
+    const totalW = userPhase.weeks || activeP?.weeks || 12;
     const blockInfo = block
-      ? `settimana ${weekNum} di ${PHASE_CONFIG.weeks} · ${block.label.toLowerCase()} · RPE fond ${block.rpe_fond}, iso ${block.rpe_iso}${block.intensification ? ' · intensificazione attiva' : ''}`
-      : weekNum === 0 ? 'fase non ancora iniziata' : `settimana ${weekNum} di ${PHASE_CONFIG.weeks}`;
+      ? `settimana ${weekNum} di ${totalW} · ${block.label.toLowerCase()} · RPE fond ${block.rpe_fond}, iso ${block.rpe_iso}${block.intensification ? ' · intensificazione attiva' : ''}`
+      : weekNum === 0 ? 'fase non ancora iniziata' : `settimana ${weekNum} di ${totalW}`;
 
     // Abbreviazioni nomi esercizi
     const shortName = n => {
@@ -469,9 +480,9 @@ async function buildProgWidgets() {
       return map[n] || n.split(' ').slice(0, 2).join(' ');
     };
 
-    // Modalità transizione (Fase 4): mostra i riferimenti del 17/12/2026 (palestra di casa)
-    if (PHASE_CONFIG.mode === 'transition' && PHASE_CONFIG.reference_values_17_12) {
-      const rows = Object.entries(PHASE_CONFIG.reference_values_17_12).map(([name, val]) => `
+    // Modalità transizione (es. Fase 4 Enrico): mostra i riferimenti del 17/12/2026 (palestra di casa)
+    if (userPhase.mode === 'transition' && userPhase.reference_values_17_12) {
+      const rows = Object.entries(userPhase.reference_values_17_12).map(([name, val]) => `
         <div class="w-row">
           <span style="font-size:12px;color:var(--t2)">${shortName(name)}</span>
           <span class="w-val">${val}</span>
@@ -489,9 +500,14 @@ async function buildProgWidgets() {
       return;
     }
 
+    if (!refExercises.length) {
+      box.innerHTML = '';
+      return;
+    }
+
     // Pre-baseline: mostra valori grezzi
-    if (isPreBaseline) {
-      const baselineStart = new Date(PHASE_CONFIG.baseline_week_start + 'T00:00:00');
+    if (isPreBaseline && userPhase.baseline_week_start) {
+      const baselineStart = new Date(userPhase.baseline_week_start + 'T00:00:00');
       const daysTo = Math.max(0, Math.ceil((baselineStart - now) / 86400000));
 
       const rows = refExercises.map(name => {
@@ -612,15 +628,15 @@ async function buildNextSession() {
       }
     });
 
-    // Settimana corrente
+    // Settimana corrente (solo se l'utente ha una phase_config propria)
+    const userPhase = getUserPhaseConfig({ program: activeP, settings: appSettings });
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-    const weekNum = getCurrentPhaseWeek(todayStr);
-    const block = getCurrentBlock(weekNum);
+    const weekNum = userPhase ? getCurrentPhaseWeek(todayStr, userPhase) : 0;
 
-    // Niente incrementi in transizione / palestra fuori casa (o settimane scarico)
-    const isNoProgression = PHASE_CONFIG.no_progression || activeP.palestra_default === 'fuori';
-    const noIncrements = isNoProgression || weekNum <= 2 || weekNum === 7;
+    // Niente incrementi solo se palestra fuori casa o fase utente con no_progression
+    const isNoProgression = activeP.palestra_default === 'fuori' || !!userPhase?.no_progression;
+    const noIncrements = isNoProgression || (userPhase && (weekNum <= 2 || weekNum === 7));
 
     const exRows = nextSession.exercises.map(ex => {
       const isBlock = Array.isArray(ex.componenti) && ex.componenti.length > 0;

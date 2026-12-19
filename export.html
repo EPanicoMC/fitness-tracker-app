@@ -463,7 +463,7 @@ function isEventDay(dateStr, log) {
 
 /**
  * Verifica se un giorno è "in piano":
- * delta kcal tra -200 e +100 E proteine >= soglia minima della fase (150g Fase 4, 170g Fase 3)
+ * delta kcal tra -200 e +100 E proteine >= soglia minima del piano attivo dell'utente
  */
 function isGiornoInPiano(log) {
   const isTraining = !!log.is_training_day;
@@ -471,22 +471,22 @@ function isGiornoInPiano(log) {
   const kcal = log.nutrition?.totals?.kcal || 0;
   const protein = log.nutrition?.totals?.protein || 0;
   const delta = kcal - target;
-  const minProt = dietPlan?.target_giornalieri?.proteine_minimo_ogni_giorno_g || 150;
+  const targetProt = isTraining ? (dietPlan?.day_on?.protein || 0) : (dietPlan?.day_off?.protein || 0);
+  const minProt = dietPlan?.target_giornalieri?.proteine_minimo_ogni_giorno_g
+    || (targetProt > 0 ? Math.round(targetProt * 0.85) : 100);
   return delta >= -200 && delta <= 100 && protein >= minProt;
 }
 
 /**
- * Verifica se un giorno è completo e tracciato validamente:
- * NON deve essere completo se kcal < 1000 (es. 421 kcal) o se segnato come parziale
+ * Verifica se un giorno è completo e tracciato validamente (scalato al piano utente)
  */
 function isGiornoCompleto(log) {
   const kcal = log.nutrition?.totals?.kcal || 0;
-  if (kcal < 1000) return false;
   if (log.diary_complete === 'partial' || log.diary_complete === 'no') return false;
   const isTraining = !!log.is_training_day;
   const target = getTargetKcal(isTraining);
-  // Se kcal dista più del 50% dal target minimo è incompleto
-  if (kcal < target * 0.45) return false;
+  const minComplete = target > 0 ? Math.min(700, Math.round(target * 0.40)) : 500;
+  if (kcal < minComplete) return false;
   return true;
 }
 
@@ -944,7 +944,7 @@ function renderExportCards() {
         <i class="ri-calendar-check-line" style="color:var(--accent)"></i> 1. Tabella Giornaliera
       </div>
       <div class="card-desc">
-        Un record per giorno: tipo giorno, peso (1 decimale), piano (−200/+100 kcal, pro ≥ 170), giorno evento, giorno completo, passi, sonno, drink, pasti fuori, durata allenamento e LISS.
+        Un record per giorno: tipo giorno, peso (1 decimale), piano (−200/+100 kcal e soglia proteine del piano attivo), giorno evento, giorno completo, passi, sonno, drink, pasti fuori, durata allenamento e LISS.
       </div>
       <div class="row-count">${prevDaily.totalDataRows} giorni registrati</div>
       <div class="preview-wrap">

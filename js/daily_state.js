@@ -6,7 +6,7 @@ import {
   getTodayString, getYesterdayString, getDayOfWeek, formatDateIT, formatDateShort, addDays, showToast, showModal, setW, setT, DAYS_IT, DAY_ORDER, cleanOldLogs, calcFitScore, calcSmartScore, calcRecoveryPlan, bootMark, reportBootStep
 } from './app.js';
 import { calcMacrosFromText, analyzeFoodImageAI, generateSmartAdviceAI, generateRecoveryAdviceAI, generateAdvisor360AI, saveAICorrection } from './gemini.js';
-import { PHASE_CONFIG, getCurrentPhaseWeek } from './phase-config.js';
+import { PHASE_CONFIG, getPhaseConfig, getUserPhaseConfig, getCurrentPhaseWeek } from './phase-config.js';
 import { getDailyTargets } from './targets.js';
 import { suggestDayCloser } from './day-closer.js';
 import { svgLineChart, movingAverage, linearRegression, statusDot, COLORS } from './widgets.js';
@@ -165,8 +165,6 @@ async function init() {
     buildFitScore();
     buildSmartAdvisor();
   }).catch(e => console.warn('loadWeeklyLogsForScore background error:', e));
-
-  buildWeightCorridor();
 
   try {
     const refs = [
@@ -401,7 +399,10 @@ function renderDailyStateUI(local) {
   }
 
   const dow = getDayOfWeek(TODAY);
-  const progDay = activeProgram?.schedule?.[dow];
+  const pickedKey = logData.selected_session_day || dow;
+  const progDay = activeProgram?.schedule?.[pickedKey]
+    || (activeProgram?.extra_sessions || []).find(s => s.session_id === pickedKey)
+    || activeProgram?.schedule?.[dow];
   if (logData.is_training_day != null) {
     isTrainingDay = logData.is_training_day;
   } else if (logData.day_override != null) {
@@ -415,8 +416,8 @@ function renderDailyStateUI(local) {
 
   const activeWorkoutEl = document.getElementById('active-workout-info');
   if (activeWorkoutEl) {
-    if (isTrainingDay && progDay) {
-      activeWorkoutEl.textContent = progDay.name || 'Giorno ON';
+    if (isTrainingDay) {
+      activeWorkoutEl.textContent = progDay?.name || 'Giorno ON';
     } else {
       activeWorkoutEl.textContent = 'Giorno di riposo';
     }
@@ -437,6 +438,8 @@ function renderDailyStateUI(local) {
   buildFitScore();
   buildSmartAdvisor();
   buildTodayStrip();
+  buildWeightCorridor();
+  window.dispatchEvent(new CustomEvent('kova:dayTypeChanged', { detail: { isTrainingDay } }));
 
   checkYesterdayLog();
 }
@@ -475,14 +478,51 @@ async function buildStreak() {
   }
 }
 
+// Applica cambio ON/OFF in modo atomico e coerente su DOM, localStorage e Firestore
+function applyDayTypeChange(newIsTraining, pickedSessionKey = null) {
+  isTrainingDay = !!newIsTraining;
+  logData.is_training_day = isTrainingDay;
+  logData.day_override = isTrainingDay;
+  if (isTrainingDay && pickedSessionKey) {
+    logData.selected_session_day = pickedSessionKey;
+  } else if (!isTrainingDay) {
+    delete logData.selected_session_day;
+  }
+  document.body.dataset.dayType = isTrainingDay ? 'on' : 'off';
+
+  const dow = getDayOfWeek(TODAY);
+  const key = logData.selected_session_day || dow;
+  const sess = activeProgram?.schedule?.[key]
+    || (activeProgram?.extra_sessions || []).find(s => s.session_id === key)
+    || activeProgram?.schedule?.[dow];
+  const activeWorkoutEl = document.getElementById('active-workout-info');
+  if (activeWorkoutEl) {
+    activeWorkoutEl.textContent = isTrainingDay ? (sess?.name || 'Giorno ON') : 'Giorno di riposo';
+  }
+  const tgl = document.getElementById('override-tgl');
+  if (tgl) tgl.checked = isTrainingDay;
+
+  saveToLocal();
+  syncToFirebase();
+  buildDayType();
+  buildNutrition();
+  buildMeals();
+  buildWorkout();
+  buildFitScore();
+  buildTodayStrip();
+  window.dispatchEvent(new CustomEvent('kova:dayTypeChanged', { detail: { isTrainingDay } }));
+}
+
+window.toggleDayTypeFromDiet = function() {
+  applyDayTypeChange(!isTrainingDay, null);
+  showToast(isTrainingDay ? '💪 Passato a Giorno ON' : '😴 Passato a Giorno OFF');
+};
+
 // ── Session picker modal ───────────────────────────────────
 function showSessionPicker() {
   const days = DAY_ORDER.filter(d => activeProgram?.schedule?.[d]);
   if (!days.length) {
-    isTrainingDay = true;
-    logData.day_override = true;
-    document.getElementById('override-tgl').checked = true;
-    buildDayType(); buildNutrition(); buildWorkout();
+    applyDayTypeChange(true, null);
     return;
   }
 
@@ -515,12 +555,7 @@ function showSessionPicker() {
 
   window._pickSession = function(dayKey) {
     bg.remove();
-    isTrainingDay = true;
-    logData.day_override = true;
-    logData.selected_session_day = dayKey;
-    document.getElementById('override-tgl').checked = true;
-    saveToLocal();
-    buildDayType(); buildNutrition(); buildMeals(); buildWorkout();
+    applyDayTypeChange(true, dayKey);
   };
 }
 
@@ -565,22 +600,23 @@ function buildDayType() {
       showSessionPicker();
       return;
     }
-    isTrainingDay = newVal;
-    logData.day_override = newVal;
-    saveToLocal();
-    buildDayType();
-    buildNutrition();
-    buildMeals();
-    buildWorkout();
-    buildFitScore();
+    applyDayTypeChange(newVal, null);
   };
 }
 
 // ── Nutrition ──────────────────────────────────────────────
 function buildNutrition() {
   const dayKey = isTrainingDay ? 'day_on' : 'day_off';
-  const plan   = activeDiet?.[dayKey] || {};
-  const tgt    = { kcal: plan.kcal||2700, protein: plan.protein||190, carbs: plan.carbs||300, fats: plan.fats||60 };
+  const plan   = activeDiet?.[dayKey] || activeDiet?.day_off || activeDiet?.day_on || {};
+  const userPhase = getUserPhaseConfig({ program: activeProgram, settings: appSettings });
+  const phaseK = userPhase?.kcal?.[isTrainingDay ? 'training' : 'rest'] || 0;
+  const phaseM = userPhase?.macro?.[isTrainingDay ? 'training' : 'rest'] || {};
+  const tgt    = {
+    kcal:    plan.kcal    || phaseK    || 0,
+    protein: plan.protein || phaseM.protein || 0,
+    carbs:   plan.carbs   || phaseM.carbs   || 0,
+    fats:    plan.fats    || phaseM.fats    || 0
+  };
   const tots   = calcTotals();
 
   setT('kcal-now', Math.round(tots.kcal));
@@ -738,6 +774,7 @@ function updateNutritionTotals() {
   if (recapFat) recapFat.textContent = Math.round(tots.fats) + 'g';
   if (recapSatFat) recapSatFat.textContent = tots.saturatedFat != null ? Math.round(tots.saturatedFat) + 'g' : '—';
   if (recapAlcohol) recapAlcohol.textContent = tots.alcohol != null ? `${tots.alcohol}g (${tots.alcoholDrinks||1}d)` : '—';
+  window.dispatchEvent(new CustomEvent('kova:nutritionUpdated', { detail: { tots, isTrainingDay } }));
 }
 
 // ── Striscia oggi ──────────────────────────────────────────
@@ -747,15 +784,16 @@ function buildTodayStrip() {
 
   const dayKey = isTrainingDay ? 'day_on' : 'day_off';
   const plan = activeDiet?.[dayKey] || null;
+  const userPhase = getUserPhaseConfig({ program: activeProgram, settings: appSettings });
   const tots = calcTotals();
 
-  const tgtK = plan?.kcal || PHASE_CONFIG.kcal[isTrainingDay ? 'training' : 'rest'];
-  const tgtP = plan?.protein || PHASE_CONFIG.macro[isTrainingDay ? 'training' : 'rest'].protein;
+  const tgtK = plan?.kcal || userPhase?.kcal?.[isTrainingDay ? 'training' : 'rest'] || 0;
+  const tgtP = plan?.protein || userPhase?.macro?.[isTrainingDay ? 'training' : 'rest']?.protein || 0;
   const residK = Math.max(0, tgtK - tots.kcal);
   const residP = Math.max(0, Math.round(tgtP - tots.protein));
 
   const steps = logData.steps || 0;
-  const sGoal = appSettings?.steps_goal || PHASE_CONFIG.steps_daily;
+  const sGoal = appSettings?.steps_goal || userPhase?.steps_daily || PHASE_CONFIG.steps_daily;
 
   const d = new Date(TODAY + 'T00:00:00');
   const gi = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
@@ -794,44 +832,59 @@ function buildTodayStrip() {
     </div>`;
 }
 
-// ── Corridoio del peso ─────────────────────────────────────
+// ── Corridoio del peso (SOLO per utenti con phase_config configurata su Firestore) ──
 async function buildWeightCorridor() {
   const box = document.getElementById('weight-corridor-box');
   if (!box) return;
   const uid = getUserId();
   if (!uid) return;
 
-  // Modalità Transizione (Fase 4 — feste): pesate sospese, mostra riepilogo coerente
-  if (PHASE_CONFIG.mode === 'transition' || PHASE_CONFIG.no_weighin) {
-    const startW = PHASE_CONFIG.weight?.start_avg ?? 74.07;
-    const startWaist = PHASE_CONFIG.waist?.start ?? 82.5;
-    const tdee = PHASE_CONFIG.tdee_kcal ?? 2460;
-    const tgtOn = PHASE_CONFIG.kcal?.training ?? 2404;
-    const tgtOff = PHASE_CONFIG.kcal?.rest ?? 2186;
-    const minP = PHASE_CONFIG.protein_band?.min ?? 150;
-    const stepsMin = PHASE_CONFIG.steps_daily ?? 10000;
+  const userPhase = getUserPhaseConfig({ program: activeProgram, settings: appSettings });
+  if (!userPhase) {
+    box.innerHTML = '';
+    return;
+  }
+
+  // Modalità Transizione (es. Fase 4 feste di Enrico): pesate sospese, mostra riepilogo coerente
+  if (userPhase.mode === 'transition' || userPhase.no_weighin) {
+    const startW = userPhase.weight?.start_avg;
+    const startWaist = userPhase.waist?.start;
+    const tdee = userPhase.tdee_kcal;
+    const tgtOn = activeDiet?.day_on?.kcal || userPhase.kcal?.training || 0;
+    const tgtOff = activeDiet?.day_off?.kcal || userPhase.kcal?.rest || 0;
+    const minP = activeDiet?.target_giornalieri?.proteine_minimo_ogni_giorno_g || userPhase.protein_band?.min || 150;
+    const stepsMin = appSettings?.steps_goal || userPhase.steps_daily || 10000;
+    const fmtD = iso => { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; };
+    const noWeighTo = fmtD(userPhase.weight?.no_weighin_to || userPhase.end_date);
+    const resumeD = fmtD(userPhase.weight?.resume_weighin_date);
+    const gateD = fmtD(userPhase.gate?.date);
     box.innerHTML = `
-      <div class="w-section">FASE 4 — TRANSIZIONE (FESTE)</div>
+      <div class="w-section">${String(userPhase.name || 'TRANSIZIONE').toUpperCase()}</div>
       <div class="w-card" style="padding:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <div style="font-size:12px;font-weight:700;color:var(--t1)">⚖️ Pesate sospese fino al 03/01</div>
+          <div style="font-size:12px;font-weight:700;color:var(--t1)">⚖️ Pesate sospese${noWeighTo ? ' fino al ' + noWeighTo : ''}</div>
           <span style="font-size:10px;font-weight:700;color:#ffc300;background:rgba(255,195,0,0.12);padding:2px 8px;border-radius:99px">Mantenimento</span>
         </div>
         <div style="font-size:11px;color:var(--t2);line-height:1.55">
-          Partenza 17/12: <b style="color:var(--t1)">${startW} kg</b> · Vita <b style="color:var(--t1)">${startWaist} cm</b> · TDEE <b style="color:var(--t1)">${tdee} kcal</b><br>
-          Target: <b style="color:var(--t1)">ON ${tgtOn} / OFF ${tgtOff} kcal</b> · P ≥ <b style="color:var(--t1)">${minP}g</b> · Passi ≥ <b style="color:var(--t1)">${stepsMin.toLocaleString('it-IT')}</b><br>
-          Ripresa pesate dal <b style="color:var(--t1)">04/01</b> · Baseline costruzione <b style="color:var(--t1)">10/01</b> (atteso ${PHASE_CONFIG.weight?.target_min ?? 74.6}–${PHASE_CONFIG.weight?.target_max ?? 75.0} kg).
+          ${startW != null ? `Partenza: <b style="color:var(--t1)">${startW} kg</b>${startWaist != null ? ` · Vita <b style="color:var(--t1)">${startWaist} cm</b>` : ''}${tdee != null ? ` · TDEE <b style="color:var(--t1)">${tdee} kcal</b>` : ''}<br>` : ''}
+          Target: <b style="color:var(--t1)">ON ${tgtOn} / OFF ${tgtOff} kcal</b> · P ≥ <b style="color:var(--t1)">${minP}g</b> · Passi ≥ <b style="color:var(--t1)">${stepsMin.toLocaleString('it-IT')}</b>
+          ${resumeD ? `<br>Ripresa pesate dal <b style="color:var(--t1)">${resumeD}</b>${gateD ? ` · Baseline <b style="color:var(--t1)">${gateD}</b>` : ''}${userPhase.weight?.target_min != null ? ` (atteso ${userPhase.weight.target_min}–${userPhase.weight.target_max} kg)` : ''}.` : ''}
         </div>
       </div>`;
     return;
   }
 
-  const phaseStart = new Date(PHASE_CONFIG.start_date + 'T00:00:00');
-  const phaseEnd = new Date(PHASE_CONFIG.end_date + 'T00:00:00');
+  if (!userPhase.start_date || !userPhase.end_date) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const phaseStart = new Date(userPhase.start_date + 'T00:00:00');
+  const phaseEnd = new Date(userPhase.end_date + 'T00:00:00');
   const today = new Date(TODAY + 'T00:00:00');
 
   if (today < phaseStart) {
-    box.innerHTML = `<div class="w-section">CORRIDOIO DEL PESO</div><div class="w-empty">${PHASE_CONFIG.name} inizia il ${phaseStart.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}</div>`;
+    box.innerHTML = `<div class="w-section">CORRIDOIO DEL PESO</div><div class="w-empty">${userPhase.name} inizia il ${phaseStart.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}</div>`;
     return;
   }
 
@@ -865,17 +918,17 @@ async function buildWeightCorridor() {
     const maLine = maVals.map((m, i) => m.value != null ? { x: toMs(weights[i].date), y: m.value } : null).filter(Boolean);
 
     // Peso base: prima pesata dopo inizio fase
-    const phaseW = weights.filter(w => w.date >= PHASE_CONFIG.start_date);
+    const phaseW = weights.filter(w => w.date >= userPhase.start_date);
     const baseW = phaseW.length > 0 ? phaseW[0].y : weights[weights.length - 1].y;
 
     // Corridoio corrente (soglie mobili)
-    const weekNow = getCurrentPhaseWeek(TODAY);
-    const corrMax = baseW - PHASE_CONFIG.weight.drop_min_per_week * weekNow;
-    const corrMin = baseW - PHASE_CONFIG.weight.drop_max_per_week * weekNow;
+    const weekNow = getCurrentPhaseWeek(TODAY, userPhase);
+    const corrMax = baseW - (userPhase.weight?.drop_min_per_week || 0) * weekNow;
+    const corrMin = baseW - (userPhase.weight?.drop_max_per_week || 0) * weekNow;
 
     // Target finale
-    const tgtMin = PHASE_CONFIG.weight.target_min;
-    const tgtMax = PHASE_CONFIG.weight.target_max;
+    const tgtMin = userPhase.weight?.target_min;
+    const tgtMax = userPhase.weight?.target_max;
 
     // Proiezione
     const proj = [];
@@ -904,7 +957,8 @@ async function buildWeightCorridor() {
 
     // Etichette assi
     const xLabels = [];
-    for (let w = 0; w <= PHASE_CONFIG.weeks; w += 3) {
+    const totalWeeks = userPhase.weeks || 12;
+    for (let w = 0; w <= totalWeeks; w += 3) {
       xLabels.push({ x: phaseStart.getTime() + w * 7 * 86400000, label: `S${w}` });
     }
     const allY = points.map(p => p.y);

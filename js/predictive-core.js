@@ -250,6 +250,8 @@ export async function runPredictivePipeline({
   dailyLogs = null,
   checks = null,
   settings = null,
+  activeDiet = null,
+  activeProgram = null,
   persistToFirestore = true
 } = {}) {
   const uid = getUid();
@@ -309,6 +311,7 @@ export async function runPredictivePipeline({
     days: normalizedDays,
     exerciseCatalog: customCatalog,
     profile: profileObj,
+    program: activeProgram,
     context: { energyBalance7d: energyOutput.energyBalance7d },
     todayDate: todayStr
   });
@@ -357,6 +360,8 @@ export async function runPredictivePipeline({
   });
 
   const unifiedTargets = getDailyTargets(todayStr, {
+    activeDiet,
+    activeProgram,
     profile: profileObj,
     appSettings: profileObj,
     energyOutput,
