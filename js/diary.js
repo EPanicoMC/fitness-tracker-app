@@ -5,7 +5,7 @@ import {
 import { getTodayString, getDayOfWeek, formatDateIT, formatDateShort, showToast, DAYS_IT, DAY_ORDER } from './app.js';
 import { generateWeeklyCoachReportAI, calcMacrosFromText, analyzeFoodImageAI } from './gemini.js';
 import { analyzeWeeklyData, buildAISummary, generateLocalFallback, buildExportModel, validateAIResponse } from './insights-engine.js';
-import { generatePDF, generateCSV } from './export-engine.js';
+import { generatePDF, generateCSV, generateJSON } from './export-engine.js';
 import {
   runPredictivePipeline,
   getOrGenerateCoachReport,
@@ -1352,14 +1352,20 @@ window.openExportModal = function() {
         <div id="export-range-info" style="font-size:11px;color:var(--t3);margin-bottom:20px;text-align:center"></div>
 
         <!-- Action Buttons -->
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-v" onclick="window.triggerExportPDF()" style="flex:2;font-weight:700">
-            📄 Genera PDF
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-v" onclick="window.triggerExportPDF()" style="flex:1.5;font-weight:700">
+            📄 PDF
           </button>
           <button class="btn btn-ghost" onclick="window.triggerExportCSV()" style="flex:1;font-weight:700">
             📊 CSV
           </button>
+          <button class="btn btn-ghost" onclick="window.triggerExportJSON()" style="flex:1;font-weight:700">
+            📦 JSON
+          </button>
         </div>
+        <a href="export.html" style="display:block;text-align:center;font-size:12px;color:var(--accent);margin-top:14px;font-weight:700;text-decoration:none">
+          📋 Apri visualizzatore &amp; tabelle AI (export.html) &rarr;
+        </a>
       </div>
     </div>`;
 
@@ -1432,11 +1438,17 @@ window.triggerExportPDF = async function() {
 
     let periodChecks = [];
     try {
-      const checksSnap = await getDocs(query(
-        collection(db, 'users', getUserId(), 'checks'),
-        orderBy('date', 'asc')
-      ));
-      periodChecks = checksSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const checksSnap = await getDocs(collection(db, 'users', getUserId(), 'checks'));
+      periodChecks = checksSnap.docs.map(d => {
+        const data = d.data() || {};
+        let date = data.date;
+        if (!date && d.id.startsWith('check_')) {
+          const s = d.id.replace('check_', '');
+          if (s.length >= 8) date = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+        }
+        return { id: d.id, ...data, date: date || data.date || '' };
+      });
+      periodChecks.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     } catch (err) {
       console.warn('Checks fetch for PDF export failed:', err);
     }
@@ -1480,11 +1492,17 @@ window.triggerExportCSV = async function() {
 
     let periodChecks = [];
     try {
-      const checksSnap = await getDocs(query(
-        collection(db, 'users', getUserId(), 'checks'),
-        orderBy('date', 'asc')
-      ));
-      periodChecks = checksSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const checksSnap = await getDocs(collection(db, 'users', getUserId(), 'checks'));
+      periodChecks = checksSnap.docs.map(d => {
+        const data = d.data() || {};
+        let date = data.date;
+        if (!date && d.id.startsWith('check_')) {
+          const s = d.id.replace('check_', '');
+          if (s.length >= 8) date = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+        }
+        return { id: d.id, ...data, date: date || data.date || '' };
+      });
+      periodChecks.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     } catch (err) {
       console.warn('Checks fetch for CSV export failed:', err);
     }
@@ -1509,6 +1527,60 @@ window.triggerExportCSV = async function() {
     window.closeExportModal();
   } catch (e) {
     showToast('Errore generazione CSV: ' + e.message, 'err');
+    console.error(e);
+  }
+};
+
+window.triggerExportJSON = async function() {
+  if (_exportDateFrom > _exportDateTo) return showToast('Intervallo date non valido', 'err');
+
+  try {
+    const dates = [];
+    const curr = new Date(_exportDateFrom + 'T12:00:00');
+    const end = new Date(_exportDateTo + 'T12:00:00');
+
+    while (curr <= end) {
+      dates.push(curr.toISOString().split('T')[0]);
+      curr.setDate(curr.getDate() + 1);
+    }
+
+    let periodChecks = [];
+    try {
+      const checksSnap = await getDocs(collection(db, 'users', getUserId(), 'checks'));
+      periodChecks = checksSnap.docs.map(d => {
+        const data = d.data() || {};
+        let date = data.date;
+        if (!date && d.id.startsWith('check_')) {
+          const s = d.id.replace('check_', '');
+          if (s.length >= 8) date = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+        }
+        return { id: d.id, ...data, date: date || data.date || '' };
+      });
+      periodChecks.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    } catch (err) {
+      console.warn('Checks fetch for JSON export failed:', err);
+    }
+
+    const report = analyzeWeeklyData(dates, allRecentLogs, programData, _dietPlanCache, settingsData, TODAY);
+    const exportModel = buildExportModel(
+      report.metrics,
+      report.rankedInsights,
+      report.actionPlan,
+      report.validDays,
+      dates,
+      _exportDateFrom,
+      _exportDateTo,
+      {
+        allDays: report.allDays,
+        checks: periodChecks
+      }
+    );
+
+    const filename = generateJSON(exportModel);
+    showToast(`✅ JSON scaricato: ${filename}`);
+    window.closeExportModal();
+  } catch (e) {
+    showToast('Errore generazione JSON: ' + e.message, 'err');
     console.error(e);
   }
 };

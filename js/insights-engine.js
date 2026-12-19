@@ -91,8 +91,15 @@ export function normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, 
     // Workout completed
     const workoutDone = !!(log?.workout?.completed);
 
-    // Incomplete today flag
-    const isIncomplete = isToday && (!hasNut || (log.meals_state && Object.values(log.meals_state).filter(Boolean).length < 3));
+    // Incomplete day detection:
+    // 1. Today with < 3 meals
+    // 2. Any day with nutrition logged but kcal < 1000 or < 45% target (e.g. 421 kcal partial tracking)
+    // 3. Any day explicitly marked as partial or no in diary_complete
+    const targetKcal = target?.kcal || 2000;
+    const isKcalTooLow = hasNut && (nut.kcal < 1000 || nut.kcal < targetKcal * 0.45);
+    const isExplicitlyIncomplete = log?.diary_complete === 'partial' || log?.diary_complete === 'no';
+    const isTodayIncomplete = isToday && (!hasNut || (log?.meals_state && Object.values(log.meals_state).filter(Boolean).length < 3));
+    const isIncomplete = isTodayIncomplete || isKcalTooLow || isExplicitlyIncomplete;
 
     return {
       date: dateStr,
@@ -110,8 +117,8 @@ export function normalizeDiaryAnalyticsData(dates, logs, programData, dietPlan, 
     };
   });
 
-  // Valid days for historical analytics: logged days excluding incomplete today or future
-  const validDays = allDays.filter(d => d.isLogged && !d.isFuture);
+  // Valid days for historical analytics: logged days excluding incomplete days and future days
+  const validDays = allDays.filter(d => d.isLogged && !d.isIncomplete && !d.isFuture);
 
   return { validDays, allDays };
 }
@@ -549,17 +556,54 @@ export function validateAIResponse(aiText, metrics, rankedInsights) {
 export function buildExportModel(metrics, rankedInsights, actionPlan, validDays, dates, dateFrom, dateTo, options = {}) {
   const checksInput = options.checks || [];
 
-  // Include ONLY checks strictly within the selected date range [dateFrom, dateTo]
-  const periodChecks = checksInput
+  const getCheckDate = (c) => {
+    if (!c) return '';
+    if (c.date) return c.date.slice(0, 10);
+    if (c.id && c.id.startsWith('check_')) {
+      const s = c.id.replace('check_', '');
+      if (s.length >= 8) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    }
+    return '';
+  };
+
+  // 1. First look for checks strictly within the selected range [dateFrom, dateTo]
+  let periodChecks = checksInput
+    .map(c => ({ ...c, date: getCheckDate(c) }))
     .filter(c => c && c.date && c.date >= dateFrom && c.date <= dateTo)
     .sort((a, b) => a.date.localeCompare(b.date));
+
+  // 2. If no check in strict range, find the closest check to the period so the section does not come out empty
+  if (periodChecks.length === 0 && checksInput.length > 0) {
+    const allNormalized = checksInput
+      .map(c => ({ ...c, date: getCheckDate(c) }))
+      .filter(c => c && c.date)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (allNormalized.length > 0) {
+      const midTime = (new Date(dateFrom).getTime() + new Date(dateTo).getTime()) / 2;
+      let closest = allNormalized[0];
+      let minDist = Infinity;
+      for (const chk of allNormalized) {
+        const dist = Math.abs(new Date(chk.date).getTime() - midTime);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = chk;
+        }
+      }
+      if (closest) periodChecks = [closest];
+    }
+  }
 
   const extractMs = (ms, key) => {
     if (!ms) return null;
     if (ms[key] != null) return ms[key];
     if (key === 'waist_navel' || key === 'waist') return ms.waist_navel ?? ms.waist ?? null;
+    if (key === 'waist_narrow') return ms.waist_narrow ?? ms.waist_min ?? null;
+    if (key === 'waist_lower') return ms.waist_lower ?? ms.waist_iliac ?? null;
     if (key === 'bicep_r_flex' || key === 'bicep') return ms.bicep_r_flex ?? ms.bicep_r ?? ms.bicep ?? null;
+    if (key === 'bicep_l_flex') return ms.bicep_l_flex ?? ms.bicep_l ?? null;
     if (key === 'thigh_r' || key === 'thigh') return ms.thigh_r ?? ms.thigh ?? null;
+    if (key === 'thigh_l') return ms.thigh_l ?? null;
     if (key === 'chest') return ms.chest ?? ms.torace ?? null;
     return null;
   };
@@ -572,18 +616,22 @@ export function buildExportModel(metrics, rankedInsights, actionPlan, validDays,
 
     const ms = c.measurements || {};
     const formattedMs = {
+      waist_narrow: extractMs(ms, 'waist_narrow'),
       waist_navel: extractMs(ms, 'waist_navel'),
+      waist_lower: extractMs(ms, 'waist_lower'),
       neck: extractMs(ms, 'neck'),
       chest: extractMs(ms, 'chest'),
       shoulders: extractMs(ms, 'shoulders'),
       hips: extractMs(ms, 'hips'),
       bicep_r_flex: extractMs(ms, 'bicep_r_flex'),
-      thigh_r: extractMs(ms, 'thigh_r')
+      bicep_l_flex: extractMs(ms, 'bicep_l_flex'),
+      thigh_r: extractMs(ms, 'thigh_r'),
+      thigh_l: extractMs(ms, 'thigh_l')
     };
 
     const photos = (c.photos || []).map(p => {
       if (typeof p === 'string') return { url: p, view: 'frontale' };
-      if (typeof p === 'object' && p) return { url: p.url || '', view: p.view || 'frontale' };
+      if (typeof p === 'object' && p) return { url: p.url || '', view: p.view || 'frontale', originalUrl: p.originalUrl || p.url || '' };
       return null;
     }).filter(p => p && p.url);
 
@@ -613,25 +661,43 @@ export function buildExportModel(metrics, rankedInsights, actionPlan, validDays,
     metrics,
     insights: rankedInsights,
     actionPlan,
-    dailyTable: (options.allDays || validDays).map(d => ({
-      date: d.date,
-      status: d.isIncomplete ? 'In corso' : (d.isLogged ? 'Completo' : 'Non tracciato'),
-      kcalActual: d.nut?.kcal || 0,
-      kcalTarget: d.target?.kcal || 0,
-      kcalDelta: (d.nut?.kcal || 0) - (d.target?.kcal || 0),
-      proteinActual: d.nut?.protein || 0,
-      proteinTarget: d.target?.protein || 0,
-      fatActual: d.nut?.fats || 0,
-      fatTarget: d.target?.fats || 0,
-      saturatedFatActual: d.nut?.saturatedFat ?? null,
-      alcoholActual: d.nut?.alcohol ?? null,
-      alcoholDrinksActual: d.nut?.alcoholDrinks ?? (d.log?.drinks ?? null),
-      carbsActual: d.nut?.carbs || 0,
-      carbsTarget: d.target?.carbs || 0,
-      workout: d.workoutDone ? (d.workoutName || 'Completato') : (d.isTrainingDay ? 'Saltato' : 'Riposo'),
-      weightKg: d.log?.weight_kg ?? d.log?.weight ?? null,
-      steps: d.log?.steps ?? null
-    })),
+    dailyTable: (options.allDays || validDays).map(d => {
+      const kcalAct = d.nut?.kcal || 0;
+      const kcalTgt = d.target?.kcal || 0;
+      const kcalDelta = kcalAct - kcalTgt;
+      const proAct = d.nut?.protein || 0;
+      const isInPlan = kcalDelta >= -200 && kcalDelta <= 100 && proAct >= 170;
+      const isEvent = Boolean(d.log?.is_event || d.log?.is_event_day || d.log?.anomalous_day || (d.log?.meals_out && d.log.meals_out > 0));
+
+      return {
+        date: d.date,
+        status: d.isIncomplete ? (d.isToday ? 'In corso' : 'Incompleto') : (d.isLogged ? 'Completo' : 'Non tracciato'),
+        isIncomplete: !!d.isIncomplete,
+        isInPlan,
+        isEvent,
+        kcalActual: kcalAct,
+        kcalTarget: kcalTgt,
+        kcalDelta,
+        proteinActual: proAct,
+        proteinTarget: d.target?.protein || 0,
+        fatActual: d.nut?.fats || 0,
+        fatTarget: d.target?.fats || 0,
+        saturatedFatActual: d.nut?.saturatedFat ?? null,
+        alcoholActual: d.nut?.alcohol ?? null,
+        alcoholDrinksActual: d.nut?.alcoholDrinks ?? (d.log?.drinks ?? null),
+        carbsActual: d.nut?.carbs || 0,
+        carbsTarget: d.target?.carbs || 0,
+        workout: d.workoutDone ? (d.workoutName || 'Completato') : (d.isTrainingDay ? 'Saltato' : 'Riposo'),
+        workoutData: d.log?.workout || null,
+        weightKg: d.log?.weight_kg ?? d.log?.weight ?? null,
+        steps: d.log?.steps ?? null,
+        sleepHours: d.log?.sleep_hours != null ? Number(d.log.sleep_hours) : null,
+        drinks: Math.max(d.log?.drinks || 0, d.nut?.alcoholDrinks || 0),
+        mealsOut: d.log?.meals_out ?? 0,
+        durationMinutes: d.log?.workout?.duration_seconds ? Math.round(d.log.workout.duration_seconds / 60) : null,
+        lissMinutes: (d.log?.workout?.cardio && d.log.workout.cardio.done) ? (d.log.workout.cardio.duration_minutes || 0) : (d.log?.workout?.cardio?.duration_minutes || 0)
+      };
+    }),
     checks
   };
 }

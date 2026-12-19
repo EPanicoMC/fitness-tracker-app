@@ -205,13 +205,18 @@ export async function generatePDF(exportModel) {
     const checkRows = checks.map(c => {
       const ms = c.measurements || {};
       const msParts = [];
-      if (ms.waist_navel != null) msParts.push(`Vita omb:${ms.waist_navel}`);
-      if (ms.neck != null) msParts.push(`Collo:${ms.neck}`);
-      if (ms.chest != null) msParts.push(`Torace:${ms.chest}`);
-      if (ms.shoulders != null) msParts.push(`Spalle:${ms.shoulders}`);
-      if (ms.hips != null) msParts.push(`Fianchi:${ms.hips}`);
-      if (ms.bicep_r_flex != null) msParts.push(`Braccio dx:${ms.bicep_r_flex}`);
-      if (ms.thigh_r != null) msParts.push(`Coscia dx:${ms.thigh_r}`);
+      if (ms.waist_narrow != null) msParts.push(`Vita stretta: ${ms.waist_narrow}cm`);
+      if (ms.waist_navel != null) msParts.push(`Vita omb: ${ms.waist_navel}cm`);
+      if (ms.waist_lower != null) msParts.push(`Vita bassa: ${ms.waist_lower}cm`);
+      if (ms.waist != null && ms.waist_navel == null) msParts.push(`Vita: ${ms.waist}cm`);
+      if (ms.neck != null) msParts.push(`Collo: ${ms.neck}cm`);
+      if (ms.chest != null) msParts.push(`Torace: ${ms.chest}cm`);
+      if (ms.shoulders != null) msParts.push(`Spalle: ${ms.shoulders}cm`);
+      if (ms.hips != null) msParts.push(`Fianchi: ${ms.hips}cm`);
+      if (ms.bicep_r_flex != null) msParts.push(`Braccio dx: ${ms.bicep_r_flex}cm`);
+      if (ms.bicep_l_flex != null) msParts.push(`Braccio sx: ${ms.bicep_l_flex}cm`);
+      if (ms.thigh_r != null) msParts.push(`Coscia dx: ${ms.thigh_r}cm`);
+      if (ms.thigh_l != null) msParts.push(`Coscia sx: ${ms.thigh_l}cm`);
       const msStr = msParts.length ? msParts.join(' | ') : '';
 
       const noteLines = [];
@@ -261,7 +266,7 @@ export async function generatePDF(exportModel) {
     });
 
     if (photosToLoad.length > 0) {
-      checkAddPage(160);
+      checkAddPage(280);
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...primaryColor);
@@ -269,8 +274,8 @@ export async function generatePDF(exportModel) {
       y += 15;
 
       let photoX = 40;
-      const photoWidth = 110;
-      const photoHeight = 110;
+      const photoWidth = 240;
+      const photoHeight = 240;
       let embedCount = 0;
 
       for (let i = 0; i < photosToLoad.length; i++) {
@@ -288,9 +293,9 @@ export async function generatePDF(exportModel) {
           try {
             const imgFormat = dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
             doc.addImage(dataUrl, imgFormat, photoX, y, photoWidth, photoHeight);
-            doc.setFontSize(8);
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(...mutedColor);
+            doc.setFontSize(8.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(...darkHeader);
             doc.text(`${item.date} (${poseLabel})`, photoX, y + photoHeight + 12);
             embedCount++;
           } catch (err) {
@@ -299,8 +304,7 @@ export async function generatePDF(exportModel) {
             doc.rect(photoX, y, photoWidth, photoHeight, 'FD');
             doc.setFontSize(8);
             doc.setTextColor(...mutedColor);
-            doc.text(`📸 ${item.date}`, photoX + 10, y + 50);
-            doc.text(`(${poseLabel})`, photoX + 10, y + 65);
+            doc.text(`📸 ${item.date} (${poseLabel})`, photoX + 10, y + 50);
           }
         } else {
           doc.setDrawColor(200, 200, 200);
@@ -308,8 +312,7 @@ export async function generatePDF(exportModel) {
           doc.rect(photoX, y, photoWidth, photoHeight, 'FD');
           doc.setFontSize(8);
           doc.setTextColor(...mutedColor);
-          doc.text(`📸 ${item.date}`, photoX + 10, y + 50);
-          doc.text(`(${poseLabel})`, photoX + 10, y + 65);
+          doc.text(`📸 ${item.date} (${poseLabel})`, photoX + 10, y + 50);
         }
         photoX += photoWidth + 20;
       }
@@ -330,18 +333,20 @@ export async function generatePDF(exportModel) {
   doc.text('4. Registro Giornaliero Dieta & Allenamento', 40, y);
   y += 14;
 
-  const dailyHeaders = [['Data', 'Stato', 'Peso', 'Passi', 'Calorie (Eff/Tgt)', 'Proteine', 'Grassi', 'Saturi', 'Alcol', 'Carbo', 'Workout']];
+  const dailyHeaders = [['Data', 'Stato', 'Piano', 'Peso', 'Passi', 'Sonno', 'Calorie (Eff/Tgt)', 'Proteine', 'Grassi', 'Carbo', 'Drink', 'Pasti F.', 'Workout']];
   const dailyRows = dailyTable.map(d => [
     d.date,
     d.status,
+    d.isInPlan ? 'SÌ' : 'NO',
     d.weightKg ? `${d.weightKg} kg` : '—',
     d.steps ? `${d.steps.toLocaleString('it-IT')}` : '—',
+    d.sleepHours != null ? `${d.sleepHours}h` : '—',
     `${d.kcalActual} / ${d.kcalTarget}`,
     `${d.proteinActual}g`,
     `${d.fatActual}g`,
-    d.saturatedFatActual != null ? `${d.saturatedFatActual}g` : '—',
-    d.alcoholActual != null && d.alcoholActual > 0 ? `${d.alcoholActual}g` : '—',
     `${d.carbsActual}g`,
+    d.drinks != null && d.drinks > 0 ? `${d.drinks}` : '—',
+    d.mealsOut != null && d.mealsOut > 0 ? `${d.mealsOut}` : '—',
     d.workout
   ]);
 
@@ -352,7 +357,7 @@ export async function generatePDF(exportModel) {
       body: dailyRows,
       theme: 'grid',
       headStyles: { fillColor: darkHeader, textColor: [255, 255, 255] },
-      styles: { fontSize: 7.5 },
+      styles: { fontSize: 7.2 },
       margin: { left: 40, right: 40 }
     });
     y = doc.lastAutoTable.finalY + 20;
@@ -370,10 +375,19 @@ export async function generatePDF(exportModel) {
 export function generateCSV(exportModel) {
   if (!exportModel || !exportModel.dailyTable) throw new Error('Modello esportazione non valido');
 
-  const headers = ['Data', 'Stato', 'Calorie_Actual', 'Calorie_Target', 'Calorie_Delta', 'Proteine_g', 'Grassi_g', 'Grassi_Saturi_g', 'Alcol_g', 'Drink_Count', 'Carboidrati_g', 'Workout'];
+  const headers = [
+    'Data', 'Stato', 'Giorno_In_Piano', 'Giorno_Evento', 'Peso_kg', 'Passi', 'Sonno_h',
+    'Calorie_Actual', 'Calorie_Target', 'Calorie_Delta', 'Proteine_g', 'Grassi_g', 'Grassi_Saturi_g',
+    'Alcol_g', 'Drink_Count', 'Pasti_Fuori', 'Carboidrati_g', 'Workout', 'Durata_Min', 'LISS_Min'
+  ];
   const rows = exportModel.dailyTable.map(d => [
     d.date,
     d.status,
+    d.isInPlan ? 'si' : 'no',
+    d.isEvent ? 'si' : 'no',
+    d.weightKg != null ? d.weightKg : '',
+    d.steps != null ? d.steps : '',
+    d.sleepHours != null ? d.sleepHours : '',
     d.kcalActual,
     d.kcalTarget,
     d.kcalDelta,
@@ -381,15 +395,40 @@ export function generateCSV(exportModel) {
     d.fatActual,
     d.saturatedFatActual != null ? d.saturatedFatActual : '',
     d.alcoholActual != null ? d.alcoholActual : '',
-    d.alcoholDrinksActual != null ? d.alcoholDrinksActual : '',
+    d.drinks != null ? d.drinks : (d.alcoholDrinksActual != null ? d.alcoholDrinksActual : 0),
+    d.mealsOut != null ? d.mealsOut : 0,
     d.carbsActual,
-    `"${d.workout.replace(/"/g, '""')}"`
+    `"${(d.workout || '').replace(/"/g, '""')}"`,
+    d.durationMinutes != null ? d.durationMinutes : '',
+    d.lissMinutes != null ? d.lissMinutes : ''
   ]);
 
   const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
   const filename = `andamento-fitness_${exportModel.meta.dateFrom}_${exportModel.meta.dateTo}.csv`;
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  return filename;
+}
+
+/**
+ * Generates and downloads a JSON export file.
+ */
+export function generateJSON(exportModel) {
+  if (!exportModel) throw new Error('Modello esportazione non valido');
+
+  const jsonContent = JSON.stringify(exportModel, null, 2);
+  const filename = `export-fitness_${exportModel.meta.dateFrom}_${exportModel.meta.dateTo}.json`;
+
+  const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -14,7 +14,9 @@ let formPhotos = [];
 
 const MEASURES = [
   { key: 'weight',        label: 'Peso',                  unit: 'kg', icon: '⚖️' },
+  { key: 'waist_narrow',  label: 'Vita stretta / minima', unit: 'cm', icon: '🔴' },
   { key: 'waist_navel',   label: 'Vita ombelico',         unit: 'cm', icon: '🔴' },
+  { key: 'waist_lower',   label: 'Vita bassa / iliaca',   unit: 'cm', icon: '🔴' },
   { key: 'neck',          label: 'Collo',                 unit: 'cm', icon: '🔴' },
   { key: 'chest',         label: 'Torace',                unit: 'cm', icon: '🔴' },
   { key: 'shoulders',     label: 'Spalle',                unit: 'cm', icon: '🔴' },
@@ -38,6 +40,12 @@ function getMeasure(ms, key) {
 
   if (key === 'waist_navel' || key === 'waist') {
     return ms.waist_navel ?? ms.waist ?? null;
+  }
+  if (key === 'waist_narrow') {
+    return ms.waist_narrow ?? ms.waist_min ?? null;
+  }
+  if (key === 'waist_lower') {
+    return ms.waist_lower ?? ms.waist_iliac ?? null;
   }
   if (key === 'bicep_r_flex' || key === 'bicep') {
     if (ms.bicep_r_flex != null) return ms.bicep_r_flex;
@@ -1010,6 +1018,8 @@ window.saveCheck = async function() {
 
   // Backward compatibility alias keys for legacy readers
   if (measurements.waist_navel != null) measurements.waist = measurements.waist_navel;
+  else if (measurements.waist_narrow != null) measurements.waist = measurements.waist_narrow;
+  else if (measurements.waist_lower != null) measurements.waist = measurements.waist_lower;
   if (measurements.bicep_r_flex != null) measurements.bicep = measurements.bicep_r_flex;
   if (measurements.thigh_r != null) measurements.thigh = measurements.thigh_r;
 

@@ -283,7 +283,7 @@ window.startWithSession = async function(dayKey) {
   }
 
   buildExState(session, dayKey, prevLog, exerciseTips, progressionTips);
-  sessionData = { dayKey, name: session.name, session_id: session.session_id || null, cardio: session.cardio || null, lastCoachSummary };
+  sessionData = { dayKey, name: session.name, session_id: session.session_id || session.id || null, cardio: session.cardio || null, lastCoachSummary };
   const weekNum = getCurrentWeek();
   const totalWeeks = programData?.weeks || 12;
   const weekLabel = weekNum ? ` · Sett. ${weekNum}/${totalWeeks}` : '';
@@ -1297,7 +1297,7 @@ window.finishSession = async function() {
           </select>
         </div>
         <div style="font-size:12px;font-weight:700;color:var(--t2);margin-bottom:10px">Fastidio durante la seduta? (0 = nessuno, 10 = massimo)</div>
-        <div style="display:flex;gap:12px">
+        <div style="display:flex;gap:8px">
           <div style="flex:1">
             <label style="font-size:11px;color:var(--t3);font-weight:600">Cervicale</label>
             <select class="fi" id="symptom-cervicale" style="width:100%;height:32px;font-size:13px;margin-top:4px">
@@ -1307,6 +1307,12 @@ window.finishSession = async function() {
           <div style="flex:1">
             <label style="font-size:11px;color:var(--t3);font-weight:600">Coccige</label>
             <select class="fi" id="symptom-coccige" style="width:100%;height:32px;font-size:13px;margin-top:4px">
+              ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `<option value="${v}">${v}</option>`).join('')}
+            </select>
+          </div>
+          <div style="flex:1">
+            <label style="font-size:11px;color:var(--t3);font-weight:600">Coscia</label>
+            <select class="fi" id="symptom-coscia" style="width:100%;height:32px;font-size:13px;margin-top:4px">
               ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `<option value="${v}">${v}</option>`).join('')}
             </select>
           </div>
@@ -1320,12 +1326,14 @@ window.finishSession = async function() {
       onConfirm: async () => {
         const cervicale = parseInt(document.getElementById('symptom-cervicale')?.value) || 0;
         const coccige = parseInt(document.getElementById('symptom-coccige')?.value) || 0;
+        const coscia = parseInt(document.getElementById('symptom-coscia')?.value) || 0;
         const sessionRpe = parseInt(document.getElementById('session-rpe-select')?.value) || defaultSessionRpe;
         try {
           const extraWorkoutFields = { session_rpe: sessionRpe };
-          if (cervicale > 0 || coccige > 0) {
+          if (cervicale > 0 || coccige > 0 || coscia > 0) {
             extraWorkoutFields.cervicale_max = cervicale;
             extraWorkoutFields.coccige_max = coccige;
+            extraWorkoutFields.coscia_max = coscia;
           }
           await setDoc(doc(db, 'users', getUserId(), 'daily_logs', TODAY), {
             workout: extraWorkoutFields
