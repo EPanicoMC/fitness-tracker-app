@@ -383,9 +383,12 @@ window.showDay = async function(dateStr) {
         <div style="font-size:14px;font-weight:700;color:var(--accent)">${session.name}</div>
         ${session.time ? `<div style="font-size:12px;color:var(--t2);margin-top:4px">🕐 ${session.time}</div>` : ''}
         <div style="margin-top:10px">
-          ${(session.exercises || []).map(ex =>
-            `<div style="font-size:13px;color:var(--t2);padding:3px 0">💪 ${ex.name} · ${ex.sets}×${ex.reps}</div>`
-          ).join('')}
+          ${(session.exercises || []).map(ex => {
+            const detail = Array.isArray(ex.componenti) && ex.componenti.length
+              ? `${ex.durata_min || 4} min (${ex.componenti.join(', ')})`
+              : `${ex.sets}×${ex.reps}${ex.per_lato ? '/lato' : ''}`;
+            return `<div style="font-size:13px;color:var(--t2);padding:3px 0">💪 ${ex.ordine ? ex.ordine + ' · ' : ''}${ex.name} · ${detail}</div>`;
+          }).join('')}
           ${session.cardio ? `<div style="font-size:12px;color:var(--blue);margin-top:4px">🏃 ${session.cardio.type} ${session.cardio.duration_minutes}min</div>` : ''}
         </div>
         ${renderDayEvents(dateStr)}
@@ -408,9 +411,12 @@ window.showDay = async function(dateStr) {
         <div style="font-size:14px;font-weight:700;color:var(--red)">Sessione saltata: ${session?.name || 'Allenamento'}</div>
         ${session ? `
           <div style="margin-top:10px">
-            ${(session.exercises || []).map(ex =>
-              `<div style="font-size:13px;color:var(--t3);padding:2px 0">💪 ${ex.name} · ${ex.sets}×${ex.reps}</div>`
-            ).join('')}
+            ${(session.exercises || []).map(ex => {
+              const detail = Array.isArray(ex.componenti) && ex.componenti.length
+                ? `${ex.durata_min || 4} min`
+                : `${ex.sets}×${ex.reps}`;
+              return `<div style="font-size:13px;color:var(--t3);padding:2px 0">💪 ${ex.name} · ${detail}</div>`;
+            }).join('')}
           </div>` : ''}
         <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%" onclick="openRecoverDay('${dateStr}')">📋 Recupera questa giornata</button>
         ${renderDayEvents(dateStr)}

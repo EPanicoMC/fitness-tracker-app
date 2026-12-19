@@ -662,8 +662,10 @@ async function buildNextSession() {
         </div>`;
     }).join('');
 
+    // Evita duplicazione della card PROSSIMA SEDUTA su refresh ripetuti
+    box.querySelectorAll('[data-next-session-card]').forEach(n => n.remove());
     box.insertAdjacentHTML('beforeend', `
-      <div class="w-card">
+      <div class="w-card" data-next-session-card="1">
         <div class="w-section">PROSSIMA SEDUTA</div>
         <div class="w-row" style="margin-bottom:8px">
           <span class="w-label">${DAYS_IT[nextDay]} · ${nextSession.name || 'Allenamento'}</span>
@@ -678,7 +680,7 @@ async function buildNextSession() {
 
 (async function() {
   await requireAuth();
-  loadPrograms();
-  buildProgWidgets();
-  buildNextSession();
+  await loadPrograms();
+  await buildProgWidgets();
+  await buildNextSession();
 })();

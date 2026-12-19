@@ -56,6 +56,7 @@ async function loadDiets() {
     });
     diets.sort((a, b) => (b.active?1:0) - (a.active?1:0));
     renderList();
+    buildDietWidgets();
   };
 
   el.innerHTML = '<div class="spin"></div>';
@@ -639,7 +640,8 @@ function buildDietWidgets() {
 
 (async function() {
   await requireAuth();
-  loadDiets();
-  // Aspetta che le diete si carichino prima dei widget (per target proteine)
-  setTimeout(() => buildDietWidgets(), 1500);
+  await loadDiets();
+  // Aggiorna i widget anche dopo che daily_state.js popola il recap giornaliero nel DOM
+  setTimeout(() => buildDietWidgets(), 900);
+  setTimeout(() => buildDietWidgets(), 2200);
 })();

@@ -4720,9 +4720,20 @@ async function buildPhaseAppointments() {
 
       const labels = allFasi.map(f => {
         const dur = Math.max(7, (new Date(f.data_fine + 'T00:00:00') - new Date(f.data + 'T00:00:00')) / 86400000);
-        const shortName = f.titolo.replace(/^FASE \d+[b]?\s*[—-]\s*/i, '');
+        const rawShort = f.titolo.replace(/^FASE \d+[b]?\s*[—-]\s*/i, '');
+        const compactMap = [
+          ['transizione', 'F4'],
+          ['ricarica', 'F7'],
+          ['costruzione pulita', 'COSTRUZ.'],
+          ['definizione', 'DEFINIZ.']
+        ];
+        let shortName = rawShort;
+        const lowS = rawShort.toLowerCase();
+        for (const [k, v] of compactMap) {
+          if (lowS.includes(k)) { shortName = v; break; }
+        }
         const isCurrent = currentFase && f.data === currentFase.data;
-        return `<div style="flex:${Math.round(dur)};font-size:8px;color:${isCurrent ? 'var(--t1)' : 'var(--t3)'};font-weight:${isCurrent ? '800' : '500'};text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${shortName}">${shortName}</div>`;
+        return `<div style="flex:${Math.round(dur)};font-size:8px;color:${isCurrent ? 'var(--t1)' : 'var(--t3)'};font-weight:${isCurrent ? '800' : '500'};text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${rawShort}">${shortName}</div>`;
       }).join('');
 
       const nextCycleHtml = futureIndicative.length
