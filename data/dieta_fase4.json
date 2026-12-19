@@ -1,0 +1,293 @@
+{
+  "meta": {
+    "atleta": "Enrico",
+    "fase": "Fase 4 - Transizione (feste)",
+    "versione": "2026-12-17-r2",
+    "aggiornamento": "17/12/2026 (r2): struttura fissa voluta da Enrico. Post-workout con farina di riso, whey isolata o idrolizzata, banana e 10 g di miele; spuntino 1 = Milbona 35 g; spuntino 2 = bowl di yogurt greco e whey. Colazione OFF con yogurt e granola. Regola d'uso del burro d'arachidi. Kcal e macro su ogni pasto. Sostituisce la r1 della mattina.",
+    "prevale_su": "dieta_fase3.json r3, blocco C5 del 27/11/2026 e dieta_fase4.json r1",
+    "valido_dal": "2026-12-17",
+    "valido_al": "2027-01-03",
+    "obiettivo": "Attraversare le feste a mantenimento: grasso guadagnato entro 0,5-0,8 kg, proteine e passi intatti. Nessun deficit, nessuna compensazione.",
+    "tdee_tarato_kcal": 2460,
+    "grammature": "a crudo",
+    "tolleranza": "Target giornalieri = somma delle opzioni A. Le altre opzioni stanno entro circa +/-40 kcal. Differenze fino a +/-60 kcal e +/-8 g per macro con un altro database sono normali.",
+    "valori_da_etichetta": "Whey e granola variano molto da marca a marca: nell'app vanno messi i valori della propria confezione; Gemini ricalcola i macro.",
+    "dove_mangia": "18/12 a casa. 19-20/12 e 03/01 in viaggio. 21/12-02/01 fuori casa: a volte cucina Enrico (opzioni in grammi), a volte altri (metodo del piatto).",
+    "pesate": "Nessuna pesata dal 18/12 al 03/01. Pesata ogni mattina dal 04/01; il peso fino al 10/01 non si interpreta.",
+    "atteso_al_rientro": "Bilancia +1,5/+3 kg rispetto al 17/12 (acqua, sale, glicogeno), di cui grasso vero 0,5-0,8 kg con il kit di contenimento, 1-1,5 kg senza."
+  },
+  "valori_riferimento_per_100g": {
+    "whey_isolata_o_idrolizzata": {"kcal": 370, "P": 85, "C": 3, "G": 1.5, "nota": "valore medio: usare l'etichetta"},
+    "farina_di_riso": {"kcal": 360, "P": 6, "C": 80, "G": 1},
+    "banana": {"kcal": 89, "P": 1, "C": 23, "G": 0.3},
+    "miele": {"kcal": 300, "P": 0, "C": 80, "G": 0},
+    "fiocchi_avena": {"kcal": 370, "P": 13, "C": 60, "G": 7},
+    "granola": {"kcal": 450, "P": 9, "C": 62, "G": 17, "nota": "granola classica senza cioccolato, valore medio: usare l'etichetta"},
+    "frutto_medio": {"kcal": 52, "P": 0.3, "C": 12, "G": 0.1},
+    "frutti_di_bosco": {"kcal": 57, "P": 0.7, "C": 14, "G": 0.3},
+    "yogurt_greco_0": {"kcal": 57, "P": 10, "C": 4, "G": 0.2},
+    "milbona_35g_pezzo": {"kcal": 250, "P": 35, "C": 22, "G": 3.5},
+    "petto_pollo": {"kcal": 110, "P": 23, "C": 0, "G": 1.5},
+    "pollo_tacchino_grigliato_pronto": {"kcal": 120, "P": 25, "C": 0, "G": 2},
+    "tonno_naturale_sgocciolato": {"kcal": 110, "P": 25, "C": 0, "G": 1},
+    "pesce_bianco": {"kcal": 90, "P": 19, "C": 0, "G": 2},
+    "gamberi": {"kcal": 85, "P": 20, "C": 0, "G": 0.8},
+    "salmone_fresco": {"kcal": 200, "P": 20, "C": 0, "G": 13},
+    "bresaola": {"kcal": 150, "P": 32, "C": 0, "G": 2},
+    "uovo_intero_pezzo_60g": {"kcal": 86, "P": 7.6, "C": 0.3, "G": 5.9},
+    "albume": {"kcal": 48, "P": 11, "C": 0.7, "G": 0},
+    "riso_basmati": {"kcal": 350, "P": 8, "C": 78, "G": 1},
+    "pasta": {"kcal": 355, "P": 12, "C": 72, "G": 1.5},
+    "patate": {"kcal": 77, "P": 2, "C": 17, "G": 0.1},
+    "pane_comune": {"kcal": 270, "P": 9, "C": 52, "G": 2},
+    "pancarre_8_cereali_fetta_30g": {"kcal": 75, "P": 2.7, "C": 12.5, "G": 1.3},
+    "verdura_mista_200g": {"kcal": 50, "P": 3, "C": 8, "G": 0.5},
+    "olio_evo": {"kcal": 900, "P": 0, "C": 0, "G": 100},
+    "mandorle": {"kcal": 600, "P": 20, "C": 7, "G": 53},
+    "burro_arachidi_100": {"kcal": 600, "P": 25, "C": 15, "G": 50}
+  },
+  "target_giornalieri": {
+    "giorno_ON_seduta": {"kcal": 2404, "P": 205, "C": 273, "G": 56},
+    "giorno_OFF_riposo": {"kcal": 2186, "P": 200, "C": 195, "G": 70},
+    "giorno_pasto_libero": {"kcal_resto_della_giornata": "570-920", "P_resto_della_giornata_min": 90, "pasto_libero": "non si conta, nessun tetto"},
+    "giorno_viaggio": {"kcal": "2.100-2.300", "P_min": 150},
+    "proteine_minimo_ogni_giorno_g": 150,
+    "regole": [
+      "Le kcal seguono la seduta: se la seduta slitta, quel giorno diventa ON.",
+      "Proteine mai sotto 150 g, anche nei giorni con pasto libero.",
+      "Da altri, nei giorni normali: metodo del piatto, senza contare.",
+      "Tra due pasti liberi almeno un pasto in piano (la colazione conta).",
+      "Il giorno dopo un pasto libero e' un giorno normale: niente digiuno, niente pasti saltati, niente cardio per pagare."
+    ]
+  },
+  "regola_grassi": {
+    "titolo": "Quando usare burro d'arachidi e mandorle",
+    "regole": [
+      "Burro d'arachidi e mandorle sono la stessa cosa per il piano: grassi. 10 g = 60 kcal, circa 2 g di proteine e 5 g di grassi. Si scambiano grammo per grammo.",
+      "Si usano nei pasti lontani dall'allenamento: colazione dei giorni OFF (opzioni A e C) e bowl della sera, al posto delle mandorle.",
+      "Mai nel post-workout: li' servono carboidrati veloci e proteine, i grassi rallentano solo la digestione e tolgono spazio ai carboidrati.",
+      "Si pesano sempre: un cucchiaio 'a occhio' di burro d'arachidi pesa 20-30 g, cioe' 120-180 kcal."
+    ]
+  },
+  "nota_miele": "10 g di miele nel post-workout vanno bene: 30 kcal di zuccheri, contati. Non aiutano il recupero piu' di farina di riso e banana, che ci sono gia': servono al gusto.",
+  "calendario": [
+    {"data": "2026-12-17", "giorno": "gio", "tipo": "ON (U1 fatta) + pasto libero a cena", "note": "Cena aziendale, nessun tetto. Il cut e' chiuso con le misure del mattino."},
+    {"data": "2026-12-18", "giorno": "ven", "tipo": "OFF", "note": "A casa."},
+    {"data": "2026-12-19", "giorno": "sab", "tipo": "viaggio", "note": ""},
+    {"data": "2026-12-20", "giorno": "dom", "tipo": "viaggio", "note": "Cena leggera e povera di grassi: il giorno dopo c'e' la donazione."},
+    {"data": "2026-12-21", "giorno": "lun", "tipo": "donazione (OFF)", "note": "Niente palestra, niente alcol. Schema giorno_donazione."},
+    {"data": "2026-12-24", "giorno": "gio", "tipo": "pasto libero a cena", "note": "Seduta al mattino consigliata."},
+    {"data": "2026-12-25", "giorno": "ven", "tipo": "pasto libero a pranzo", "note": ""},
+    {"data": "2026-12-26", "giorno": "sab", "tipo": "pasto libero a pranzo", "note": ""},
+    {"data": "2026-12-31", "giorno": "gio", "tipo": "pasto libero a cena", "note": "Seduta al mattino consigliata."},
+    {"data": "2027-01-01", "giorno": "ven", "tipo": "pasto libero a pranzo", "note": ""},
+    {"data": "2027-01-03", "giorno": "dom", "tipo": "viaggio", "note": "Rientro."},
+    {"data": "2027-01-04", "giorno": "lun", "tipo": "inizio Fase 5 (settimana di rientro)", "note": "Pesata ogni mattina da oggi; fino al 10/01 si mangia con questo piano a casa."}
+  ],
+  "giorno_ON": [
+    {"pasto": "Pre-workout", "ora": "30 min prima della seduta", "target": {"kcal": 0, "P": 0, "C": 0, "G": 0},
+     "opzioni": [{"id": "A", "alimenti": [{"nome": "Caffe espresso", "n": "1-2"}], "kcal": 0, "P": 0, "C": 0, "G": 0, "nota": "Citrullina se ne resta."}]},
+    {"pasto": "Colazione post-workout (entro 45 min)", "ora": "dopo la seduta", "target": {"kcal": 482, "P": 35, "C": 85, "G": 1},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Farina di riso", "g": 60}, {"nome": "Whey isolata o idrolizzata", "g": 35}, {"nome": "Banana", "g": 120}, {"nome": "Miele", "g": 10}], "kcal": 482, "P": 35, "C": 85, "G": 1, "nota": "Post-workout fisso. Niente burro d'arachidi o frutta secca qui."}
+     ]},
+    {"pasto": "Pranzo", "ora": "13:30", "target": {"kcal": 687, "P": 49, "C": 78, "G": 19},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Petto di pollo", "g": 170}, {"nome": "Riso basmati", "g": 90}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 687, "P": 49, "C": 78, "G": 19},
+       {"id": "B", "alimenti": [{"nome": "Tonno al naturale sgocciolato", "g": 140}, {"nome": "Pasta", "g": 100}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 694, "P": 50, "C": 80, "G": 18},
+       {"id": "C", "alimenti": [{"nome": "Gamberi", "g": 200}, {"nome": "Patate", "g": 450}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 702, "P": 52, "C": 84, "G": 18}
+     ]},
+    {"pasto": "Spuntino 1", "ora": "17:00", "target": {"kcal": 328, "P": 35, "C": 40, "G": 4},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Milbona high protein 35 g", "n": 1}, {"nome": "Frutto", "g": 150}], "kcal": 328, "P": 35, "C": 40, "G": 4}
+     ]},
+    {"pasto": "Cena", "ora": "20:30", "target": {"kcal": 572, "P": 45, "C": 46, "G": 23},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Pesce bianco", "g": 180}, {"nome": "Pancarre 8 cereali", "fette": 3}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 572, "P": 45, "C": 46, "G": 23},
+       {"id": "B", "alimenti": [{"nome": "Pollo/tacchino grigliato pronto", "g": 150}, {"nome": "Pancarre 8 cereali", "fette": 3}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 12}], "kcal": 563, "P": 49, "C": 46, "G": 19},
+       {"id": "C", "alimenti": [{"nome": "Salmone fresco", "g": 150}, {"nome": "Patate", "g": 300}, {"nome": "Verdura mista", "g": "200"}], "kcal": 581, "P": 39, "C": 59, "G": 20, "nota": "senza olio"}
+     ]},
+    {"pasto": "Spuntino 2 (bowl)", "ora": "22:30", "target": {"kcal": 335, "P": 41, "C": 24, "G": 9},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}, {"nome": "Mandorle", "g": 15}], "kcal": 335, "P": 41, "C": 24, "G": 9},
+       {"id": "B", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}, {"nome": "Burro di arachidi 100%", "g": 15}], "kcal": 335, "P": 41, "C": 25, "G": 8}
+     ]}
+  ],
+  "giorno_OFF": [
+    {"pasto": "Colazione", "ora": "9:00", "target": {"kcal": 440, "P": 32, "C": 50, "G": 13},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Yogurt greco 0%", "g": 250}, {"nome": "Granola", "g": 40}, {"nome": "Frutti di bosco", "g": 100}, {"nome": "Burro di arachidi 100%", "g": 10}], "kcal": 440, "P": 32, "C": 50, "G": 13},
+       {"id": "B", "alimenti": [{"nome": "Uova intere", "n": 2}, {"nome": "Albume", "g": 100}, {"nome": "Pancarre 8 cereali", "fette": 2}, {"nome": "Frutto", "g": 150}], "kcal": 448, "P": 32, "C": 44, "G": 15},
+       {"id": "C", "alimenti": [{"nome": "Fiocchi d'avena", "g": 50}, {"nome": "Whey isolata o idrolizzata", "g": 25}, {"nome": "Frutto", "g": 150}, {"nome": "Burro di arachidi 100%", "g": 10}], "kcal": 416, "P": 31, "C": 50, "G": 9}
+     ]},
+    {"pasto": "Pranzo", "ora": "13:30", "target": {"kcal": 634, "P": 48, "C": 66, "G": 19},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Petto di pollo", "g": 170}, {"nome": "Riso basmati", "g": 75}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 634, "P": 48, "C": 66, "G": 19},
+       {"id": "B", "alimenti": [{"nome": "Tonno al naturale sgocciolato", "g": 140}, {"nome": "Pasta", "g": 80}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 623, "P": 48, "C": 66, "G": 18},
+       {"id": "C", "alimenti": [{"nome": "Gamberi", "g": 200}, {"nome": "Patate", "g": 380}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 648, "P": 51, "C": 73, "G": 17}
+     ]},
+    {"pasto": "Spuntino 1", "ora": "17:00", "target": {"kcal": 250, "P": 35, "C": 22, "G": 4},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Milbona high protein 35 g", "n": 1}], "kcal": 250, "P": 35, "C": 22, "G": 4}
+     ]},
+    {"pasto": "Cena", "ora": "20:30", "target": {"kcal": 497, "P": 43, "C": 33, "G": 22},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Pesce bianco", "g": 180}, {"nome": "Pancarre 8 cereali", "fette": 2}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 15}], "kcal": 497, "P": 43, "C": 33, "G": 22},
+       {"id": "B", "alimenti": [{"nome": "Pollo/tacchino grigliato pronto", "g": 150}, {"nome": "Pancarre 8 cereali", "fette": 2}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Olio EVO", "g": 12}], "kcal": 488, "P": 46, "C": 33, "G": 18},
+       {"id": "C", "alimenti": [{"nome": "Salmone fresco", "g": 150}, {"nome": "Patate", "g": 200}, {"nome": "Verdura mista", "g": "200"}], "kcal": 504, "P": 37, "C": 42, "G": 20, "nota": "senza olio"}
+     ]},
+    {"pasto": "Spuntino 2 (bowl)", "ora": "22:30", "target": {"kcal": 365, "P": 42, "C": 24, "G": 12},
+     "opzioni": [
+       {"id": "A", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}, {"nome": "Mandorle", "g": 20}], "kcal": 365, "P": 42, "C": 24, "G": 12},
+       {"id": "B", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}, {"nome": "Burro di arachidi 100%", "g": 20}], "kcal": 365, "P": 43, "C": 26, "G": 11}
+     ]}
+  ],
+  "pasti_liberi": {
+    "previsti": ["2026-12-17 cena", "2026-12-24 cena", "2026-12-25 pranzo", "2026-12-26 pranzo", "2026-12-31 cena", "2027-01-01 pranzo"],
+    "in_piu": "Uno a settimana a scelta (21-27/12 e 28/12-03/01), dichiarato prima nell'app.",
+    "regole": [
+      "Pre-load proteico 20-30 min prima: 30 g di whey in acqua (111 kcal, P 26) o 200 g di yogurt greco (114 kcal, P 20).",
+      "Si mangia cio' che piace davvero; si saltano i riempitivi (pane, grissini, stuzzichini prima del pasto: 300-500 kcal).",
+      "Una porzione per portata; il bis solo del piatto che preferisci.",
+      "Dolce si', una porzione.",
+      "Alcol deciso prima, massimo 3-4 drink, un bicchiere d'acqua tra uno e l'altro.",
+      "Dopo un pranzo libero: camminata di 30-45 min. Dopo una cena libera: camminata la mattina dopo.",
+      "Nell'app: pasto_libero = si, kcal stimate se possibile, nessun obbligo di pesare."
+    ]
+  },
+  "giorno_pasto_libero": {
+    "pranzo_libero": {
+      "date": ["2026-12-25", "2026-12-26", "2027-01-01"],
+      "pasti": [
+        {"pasto": "Colazione", "se_seduta": "Post-workout fisso (482 kcal)", "se_riposo": {"alimenti": [{"nome": "Yogurt greco 0%", "g": 250}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}], "kcal": 274, "P": 43, "C": 25, "G": 1}},
+        {"pasto": "Pre-load 20-30 min prima", "alimenti": [{"nome": "Whey isolata o idrolizzata in acqua", "g": 30}], "kcal": 111, "P": 26, "C": 1, "G": 0, "nota": "Sempre: con colazione e cena leggera porta le proteine fuori dal pasto libero sopra i 90 g."},
+        {"pasto": "Pranzo", "tipo": "libero, non si conta"},
+        {"pasto": "Spuntino", "tipo": "nessuno, o te' e caffe'"},
+        {"pasto": "Cena leggera", "opzioni": [
+          {"id": "A", "alimenti": [{"nome": "Pesce bianco", "g": 200}, {"nome": "Verdura mista", "g": "300"}], "kcal": 255, "P": 42, "C": 12, "G": 5, "nota": "senza olio"},
+          {"id": "B", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}, {"nome": "Whey isolata o idrolizzata", "g": 20}], "kcal": 188, "P": 37, "C": 9, "G": 1, "nota": "se non hai fame"}
+        ]}
+      ],
+      "resto_giornata_kcal": "circa 570-850 secondo seduta e cena"
+    },
+    "cena_libera": {
+      "date": ["2026-12-17", "2026-12-24", "2026-12-31"],
+      "pasti": [
+        {"pasto": "Colazione", "se_seduta": "Post-workout fisso (482 kcal)", "se_riposo": {"alimenti": [{"nome": "Yogurt greco 0%", "g": 250}, {"nome": "Whey isolata o idrolizzata", "g": 20}, {"nome": "Frutti di bosco", "g": 100}], "kcal": 274, "P": 43, "C": 25, "G": 1}},
+        {"pasto": "Pranzo magro", "opzioni": [
+          {"id": "A", "alimenti": [{"nome": "Petto di pollo", "g": 180}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Pancarre 8 cereali", "fette": 1}], "kcal": 323, "P": 47, "C": 20, "G": 4, "nota": "senza olio"},
+          {"id": "B", "alimenti": [{"nome": "Bresaola", "g": 100}, {"nome": "Verdura mista", "g": "200"}, {"nome": "Pancarre 8 cereali", "fette": 1}], "kcal": 275, "P": 38, "C": 20, "G": 4, "nota": "senza olio"}
+        ]},
+        {"pasto": "Pre-load 20-30 min prima della cena", "opzioni": [
+          {"id": "A", "alimenti": [{"nome": "Whey isolata o idrolizzata in acqua", "g": 30}], "kcal": 111, "P": 26, "C": 1, "G": 0},
+          {"id": "B", "alimenti": [{"nome": "Yogurt greco 0%", "g": 200}], "kcal": 114, "P": 20, "C": 8, "G": 0}
+        ]},
+        {"pasto": "Cena", "tipo": "libera, non si conta"}
+      ],
+      "resto_giornata_kcal": "circa 660-920 secondo seduta e opzioni"
+    }
+  },
+  "metodo_del_piatto": {
+    "quando": "Giorni normali in cui cucinano altri.",
+    "piatto": [
+      "Proteina: 1,5 palmi (carne o pesce, oppure 3 uova)",
+      "Carboidrato: 1 pugno (2 nei giorni ON) tra pasta, riso, pane o patate; uno solo per pasto",
+      "Verdura: meta' piatto",
+      "Condimento: 1 cucchiaio d'olio",
+      "Frutta si'; dolci solo nei pasti liberi"
+    ],
+    "fissi_anche_fuori_casa": "Post-workout, Milbona e bowl restano uguali: portare whey e comprare yogurt greco e Milbona sul posto."
+  },
+  "kit_contenimento": {
+    "premessa": "Nessun rimedio azzera un pasto di festa: un pranzo di Natale vale 1.500-2.500 kcal sopra il mantenimento, 30 min di corsa circa 300. Le leve, in ordine di peso:",
+    "leve": [
+      {"ordine": 1, "leva": "Pasto libero, non giornata libera: prima del pasto libero solo proteine magre e verdure", "vale_kcal": "600-900 in meno"},
+      {"ordine": 2, "leva": "Il giorno dopo e' normale: niente maratona degli avanzi", "vale_kcal": "evita 1.000-1.500 in piu'"},
+      {"ordine": 3, "leva": "Pre-load proteico e niente riempitivi", "vale_kcal": "300-500 in meno"},
+      {"ordine": 4, "leva": "Alcol deciso prima, massimo 3-4, acqua in mezzo", "vale_kcal": "100-200 per drink evitato, piu' il cibo che l'alcol fa mangiare"},
+      {"ordine": 5, "leva": "Almeno 10.000 passi; camminata di 30-45 min dopo il pranzo libero", "vale_kcal": "circa 40 ogni 1.000 passi; 150-250 la camminata"},
+      {"ordine": 6, "leva": "Cardio del mattino nei giorni senza seduta: camminata veloce 30-40 min o corsa facile 20-30 min, massimo 3 volte a settimana", "vale_kcal": "200-300"},
+      {"ordine": 7, "leva": "Sedute: 2-3 a settimana, meglio al mattino dei giorni con cena libera", "vale_kcal": "poco in kcal; tiene muscolo e forza e usa i carboidrati in piu'"}
+    ],
+    "mai": ["Digiuno il giorno dopo", "Pasti saltati per compensare", "Doppio cardio", "Proteine sotto 150 g"]
+  },
+  "quanto_vale": [
+    {"voce": "Fetta di panettone o pandoro (100 g)", "kcal": "circa 400"},
+    {"voce": "Calice di vino (125 ml)", "kcal": "circa 100"},
+    {"voce": "Flute di spumante (125 ml)", "kcal": "circa 90"},
+    {"voce": "Birra 33 cl", "kcal": "circa 140"},
+    {"voce": "Amaro, liquore o cocktail", "kcal": "150-250"},
+    {"voce": "Pane, grissini e stuzzichini prima del pasto", "kcal": "300-500"},
+    {"voce": "Frittura (200 g)", "kcal": "500-600"},
+    {"voce": "Torrone (30 g)", "kcal": "circa 150"},
+    {"voce": "Frutta secca (30 g)", "kcal": "circa 180"},
+    {"voce": "1.000 passi", "kcal": "circa 40"},
+    {"voce": "30 min di corsa facile", "kcal": "circa 300"}
+  ],
+  "viaggio": {
+    "date": ["2026-12-19", "2026-12-20", "2027-01-03"],
+    "regole": [
+      "In borsa: whey con shaker (2 dosi), Milbona o yogurt proteico, frutta, una scatola di tonno o bresaola.",
+      "Un pasto principale con le regole dei pasti fuori: proteina grande come il palmo, un solo carboidrato, verdura, condimenti a parte.",
+      "All'autogrill lo spuntino e' Milbona + frutto (328 kcal, P 35), non snack salati o dolci.",
+      "Ogni 2 ore di guida una sosta di 10 min a piedi. Passi almeno 6.000. Acqua 2,5 L. Creatina con te.",
+      "Il 20/12 sera cena leggera e povera di grassi: c'e' la donazione il giorno dopo."
+    ]
+  },
+  "giorno_donazione": {
+    "data": "2026-12-21",
+    "regole": [
+      "Valgono le istruzioni del centro trasfusionale.",
+      "Sera prima: cena leggera e povera di grassi (niente fritti, formaggi, salumi grassi).",
+      "Colazione leggera come indica il centro (di solito te' o caffe', pane o fette biscottate, marmellata o miele, frutta; niente latticini ne' grassi). Esempio: 60 g di pane, 20 g di miele, 1 frutto (circa 300 kcal).",
+      "Dopo la donazione: pasti normali del giorno OFF, nessun deficit, proteine piene.",
+      "Almeno 1 L d'acqua in piu' del solito tra il giorno prima e il giorno dopo.",
+      "Ferro dal cibo nei giorni successivi: carne rossa magra, legumi, verdure a foglia con vitamina C.",
+      "Niente alcol il 21/12, niente palestra, niente cardio.",
+      "Chiedere i referti (emocromo, ferritina se c'e', glicemia, profilo lipidico, transaminasi, creatinina) e portarli al check di gennaio; vanno letti con il medico, a cui va detto che prendi creatina (alza un po' la creatinina senza significato clinico)."
+    ]
+  },
+  "alcol": [
+    "Solo nei pasti liberi, numero deciso prima, massimo 3-4 drink.",
+    "Un bicchiere d'acqua tra un drink e l'altro.",
+    "Meglio vino, spumante o drink lunghi e chiari; amari e cocktail dolci contano doppio.",
+    "Niente alcol il 21/12 (donazione).",
+    "I drink si registrano nell'app (numero e tipo)."
+  ],
+  "integratori": [
+    {"nome": "Creatina monoidrato", "dose": "5 g/die", "quando": "ogni giorno, anche in viaggio e nei giorni di festa"},
+    {"nome": "Whey isolata o idrolizzata", "dose": "35 g nel post-workout, 20 g nella bowl, 20-30 g per pre-load e colazioni proteiche", "note": "Portarne circa 800 g per 17 giorni."},
+    {"nome": "Omega 3", "dose": "2 g EPA+DHA/die", "quando": "ai pasti"},
+    {"nome": "Vitamina D3+K2", "dose": "da etichetta, 1 volta al giorno", "quando": "cena"},
+    {"nome": "Magnesio bisglicinato", "dose": "300 mg", "quando": "30-60 min prima di dormire"},
+    {"nome": "Caffeina", "dose": "1-2 espressi", "quando": "prima della seduta", "note": "Niente caffe' dopo le 14:00."},
+    {"nome": "Citrullina malato", "dose": "come nel piano della Fase 3", "quando": "solo giorni di seduta", "note": "Fino a esaurimento, non si ricompra. Facoltativa in viaggio."}
+  ],
+  "lista_spesa_fuori_casa_settimanale": [
+    {"alimento": "Yogurt greco 0%", "quantita": "2,5 kg"},
+    {"alimento": "Milbona high protein 35 g", "quantita": "7"},
+    {"alimento": "Granola", "quantita": "1 confezione"},
+    {"alimento": "Frutti di bosco surgelati", "quantita": "700 g"},
+    {"alimento": "Banane", "quantita": "4"},
+    {"alimento": "Frutta", "quantita": "8 pezzi"},
+    {"alimento": "Petto di pollo o tacchino", "quantita": "700 g"},
+    {"alimento": "Pesce bianco", "quantita": "600 g"},
+    {"alimento": "Tonno al naturale", "quantita": "3 scatole"},
+    {"alimento": "Bresaola", "quantita": "200 g"},
+    {"alimento": "Uova", "quantita": "6"},
+    {"alimento": "Verdura", "quantita": "2,5 kg"},
+    {"alimento": "Riso o pasta", "quantita": "500 g"},
+    {"alimento": "Farina di riso", "quantita": "300 g"},
+    {"alimento": "Mandorle o burro d'arachidi", "quantita": "150 g"},
+    {"alimento": "Miele", "quantita": "1 vasetto piccolo"},
+    {"alimento": "Whey", "quantita": "dalla scorta di casa"}
+  ],
+  "export_per_check": {
+    "tabella_giornaliera": {
+      "una_riga_per": "giorno, tutti i giorni",
+      "campi": ["data", "tipo_giorno (ON/OFF/viaggio/donazione)", "pasto_libero (si/no, quale pasto)", "kcal (stimate nei pasti liberi, se possibile)", "proteine_g", "carbo_g", "grassi_g", "passi", "cardio_mattino_min", "drink", "sonno_h", "note"]
+    },
+    "riepilogo_transizione": ["sedute fatte", "pasti liberi", "giorni con proteine >= 150 g", "passi medi", "drink totali", "eventuali fastidi cervicale/coccige/coscia"],
+    "formato": "CSV o JSON"
+  }
+}

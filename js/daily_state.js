@@ -486,6 +486,7 @@ function showSessionPicker() {
     return;
   }
 
+  const extras = Array.isArray(activeProgram?.extra_sessions) ? activeProgram.extra_sessions : [];
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `
     <div class="modal">
@@ -496,10 +497,16 @@ function showSessionPicker() {
           const s = activeProgram.schedule[d];
           return `<button class="btn btn-ghost" style="text-align:left;padding:12px"
             onclick="window._pickSession('${d}')">
-            <div style="font-weight:700">${s.name}</div>
+            <div style="font-weight:700">${s.session_id ? s.session_id + ' · ' : ''}${s.name}</div>
             <div style="font-size:12px;color:var(--t2)">${DAYS_IT[d]}${s.time ? ' · ' + s.time : ''} · ${s.exercises?.length||0} esercizi</div>
           </button>`;
         }).join('')}
+        ${extras.map(s => `
+          <button class="btn btn-ghost" style="text-align:left;padding:12px;border-color:rgba(255,159,10,0.3)"
+            onclick="window._pickSession('${s.session_id}')">
+            <div style="font-weight:700;color:var(--orange)">${s.session_id} · ${s.name}</div>
+            <div style="font-size:12px;color:var(--t2)">${s.exercises?.length||0} esercizi${s.durata_stimata_min ? ' · ~' + s.durata_stimata_min + ' min' : ''}</div>
+          </button>`).join('')}
       </div>
       <button class="btn btn-flat" onclick="this.closest('.modal-bg').remove()">Annulla</button>
     </div>`;
@@ -520,7 +527,10 @@ function showSessionPicker() {
 // ── Day type ───────────────────────────────────────────────
 function buildDayType() {
   const dow = getDayOfWeek(TODAY);
-  const session = activeProgram?.schedule?.[dow];
+  const pickedKey = logData.selected_session_day || dow;
+  const session = activeProgram?.schedule?.[pickedKey]
+    || (activeProgram?.extra_sessions || []).find(s => s.session_id === pickedKey)
+    || activeProgram?.schedule?.[dow];
   const lbl = document.getElementById('dtype-label');
   const sub = document.getElementById('dtype-sub');
   const desc = document.getElementById('dtype-desc');
@@ -752,8 +762,9 @@ function buildTodayStrip() {
   const me = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const dateStr = `${gi[d.getDay()]} ${d.getDate()} ${me[d.getMonth()]}`;
 
-  const todayKey = getDayOfWeek(TODAY);
-  const schedDay = activeProgram?.schedule?.[todayKey];
+  const todayKey = logData.selected_session_day || getDayOfWeek(TODAY);
+  const schedDay = activeProgram?.schedule?.[todayKey]
+    || (activeProgram?.extra_sessions || []).find(s => s.session_id === todayKey);
   const sessName = typeof schedDay === 'string' ? schedDay : (schedDay?.name || null);
   const typeStr = isTrainingDay ? `ON · ${sessName || 'Allenamento'}` : 'OFF';
 
@@ -790,12 +801,37 @@ async function buildWeightCorridor() {
   const uid = getUserId();
   if (!uid) return;
 
+  // Modalità Transizione (Fase 4 — feste): pesate sospese, mostra riepilogo coerente
+  if (PHASE_CONFIG.mode === 'transition' || PHASE_CONFIG.no_weighin) {
+    const startW = PHASE_CONFIG.weight?.start_avg ?? 74.07;
+    const startWaist = PHASE_CONFIG.waist?.start ?? 82.5;
+    const tdee = PHASE_CONFIG.tdee_kcal ?? 2460;
+    const tgtOn = PHASE_CONFIG.kcal?.training ?? 2404;
+    const tgtOff = PHASE_CONFIG.kcal?.rest ?? 2186;
+    const minP = PHASE_CONFIG.protein_band?.min ?? 150;
+    const stepsMin = PHASE_CONFIG.steps_daily ?? 10000;
+    box.innerHTML = `
+      <div class="w-section">FASE 4 — TRANSIZIONE (FESTE)</div>
+      <div class="w-card" style="padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:700;color:var(--t1)">⚖️ Pesate sospese fino al 03/01</div>
+          <span style="font-size:10px;font-weight:700;color:#ffc300;background:rgba(255,195,0,0.12);padding:2px 8px;border-radius:99px">Mantenimento</span>
+        </div>
+        <div style="font-size:11px;color:var(--t2);line-height:1.55">
+          Partenza 17/12: <b style="color:var(--t1)">${startW} kg</b> · Vita <b style="color:var(--t1)">${startWaist} cm</b> · TDEE <b style="color:var(--t1)">${tdee} kcal</b><br>
+          Target: <b style="color:var(--t1)">ON ${tgtOn} / OFF ${tgtOff} kcal</b> · P ≥ <b style="color:var(--t1)">${minP}g</b> · Passi ≥ <b style="color:var(--t1)">${stepsMin.toLocaleString('it-IT')}</b><br>
+          Ripresa pesate dal <b style="color:var(--t1)">04/01</b> · Baseline costruzione <b style="color:var(--t1)">10/01</b> (atteso ${PHASE_CONFIG.weight?.target_min ?? 74.6}–${PHASE_CONFIG.weight?.target_max ?? 75.0} kg).
+        </div>
+      </div>`;
+    return;
+  }
+
   const phaseStart = new Date(PHASE_CONFIG.start_date + 'T00:00:00');
   const phaseEnd = new Date(PHASE_CONFIG.end_date + 'T00:00:00');
   const today = new Date(TODAY + 'T00:00:00');
 
   if (today < phaseStart) {
-    box.innerHTML = `<div class="w-section">CORRIDOIO DEL PESO</div><div class="w-empty">Fase 3 inizia il ${phaseStart.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}</div>`;
+    box.innerHTML = `<div class="w-section">CORRIDOIO DEL PESO</div><div class="w-empty">${PHASE_CONFIG.name} inizia il ${phaseStart.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}</div>`;
     return;
   }
 
@@ -1434,7 +1470,7 @@ window.selectVariant = function(mi, vi) {
   mealStates[mi].active_variant = mealStates[mi].active_variant === vi ? null : vi;
   if (!logData.meals_state) logData.meals_state = {};
   logData.meals_state[mi] = { eaten: mealStates[mi].eaten, variant: mealStates[mi].active_variant };
-  
+
   const selVar = mealStates[mi].active_variant != null ? mealStates[mi].variants?.[mealStates[mi].active_variant] : null;
   if (selVar) {
     const varText = typeof selVar === 'object' ? (selVar.detail || selVar.label) : selVar;
@@ -1442,12 +1478,26 @@ window.selectVariant = function(mi, vi) {
       if (!window._mealDrafts) window._mealDrafts = {};
       window._mealDrafts[mi] = varText;
     }
+    // Se la variante contiene già kcal/macro ufficiali del piano, applicali direttamente
+    if (typeof selVar === 'object' && selVar.kcal != null) {
+      if (!logData.meals_overrides) logData.meals_overrides = {};
+      logData.meals_overrides[mi] = {
+        kcal: Number(selVar.kcal) || 0,
+        protein: Number(selVar.protein) || 0,
+        carbs: Number(selVar.carbs) || 0,
+        fats: Number(selVar.fats) || 0,
+        items_text: varText || ''
+      };
+      if (window._mealDrafts) delete window._mealDrafts[mi];
+    }
   } else {
     if (window._mealDrafts) delete window._mealDrafts[mi];
+    if (logData.meals_overrides?.[mi]) delete logData.meals_overrides[mi];
   }
 
   saveToLocal();
   buildMeals();
+  buildFitScore();
 };
 
 let _lastRecalcToken = {};
@@ -1548,7 +1598,10 @@ function buildWorkout() {
   const el = document.getElementById('workout-content');
   if (!el) return;
   const dow = getDayOfWeek(TODAY);
-  const session = activeProgram?.schedule?.[dow];
+  const pickedKey = logData.selected_session_day || dow;
+  const session = activeProgram?.schedule?.[pickedKey]
+    || (activeProgram?.extra_sessions || []).find(s => s.session_id === pickedKey)
+    || activeProgram?.schedule?.[dow];
   const workout = logData.workout;
 
   if (!isTrainingDay) {
@@ -4577,7 +4630,7 @@ window.deleteFridgeItemUI = async function(idx) {
   }
 };
 
-// ── Fase + Prossimi Appuntamenti (Fase 3) ─────────────────
+// ── Fase + Prossimi Appuntamenti ───────────────────────────
 async function buildPhaseAppointments() {
   const box = document.getElementById('phase-appointments-box');
   if (!box) return;
@@ -4588,22 +4641,33 @@ async function buildPhaseAppointments() {
     const snap = await getDocs(query(
       collection(db, 'users', userId, 'calendar_events'),
       orderBy('data'),
-      limit(100)
+      limit(200)
     ));
-    const events = snap.docs.map(d => d.data());
+    // Ignora eventi disattivati/archiviati (active === false) e documenti di servizio (_ricorrenze*)
+    const events = snap.docs
+      .filter(d => !d.id.startsWith('_ricorrenze') && d.data().active !== false)
+      .map(d => d.data());
     if (!events.length) { box.innerHTML = ''; return; }
 
     // Fase corrente: ultimo evento tipo "fase" con data <= oggi
     const faseEvents = events.filter(e => e.tipo === 'fase' && e.data <= TODAY);
     const currentFase = faseEvents[faseEvents.length - 1] || null;
 
-    // Prossimi 3 appuntamenti futuri (escludi fasi — mostrate nella timeline)
+    // Prossimi 4 appuntamenti futuri (escludi fasi — mostrate nella timeline)
     const upcoming = events
       .filter(e => e.data >= TODAY && e.tipo !== 'fase')
-      .slice(0, 3);
+      .slice(0, 4);
 
-    const icons = { micro_check: '📋', check_completo: '📸', cancello: '🚪', fase: '🏁', traguardo: '🏆' };
+    const icons = {
+      micro_check: '📋', check_completo: '📸', cancello: '🚪', fase: '🏁', traguardo: '🏆',
+      pasto_libero: '🍽️', viaggio: '🚗', donazione: '🩸', blocco_scheda: '🔄', scadenza: '📦'
+    };
     const formatDate = d => { const p = d.split('-'); return `${p[2]}/${p[1]}`; };
+    const fmtMonthYear = d => {
+      const dt = new Date(d + 'T12:00:00');
+      const m = dt.toLocaleDateString('it-IT', { month: 'short' });
+      return `${m.charAt(0).toUpperCase() + m.slice(1)} '${String(dt.getFullYear()).slice(-2)}`;
+    };
     const daysUntil = d => {
       const diff = Math.ceil((new Date(d) - new Date(TODAY)) / 86400000);
       if (diff === 0) return 'OGGI';
@@ -4620,16 +4684,25 @@ async function buildPhaseAppointments() {
 
     // ── WIDGET PIANO (timeline standalone) ──
     const tlBox = document.getElementById('plan-timeline-box');
-    const allFasi = events.filter(e => e.tipo === 'fase' && e.data_fine);
-    const FASE_COLORI = { 'cut': '#ff453a', 'transizione': '#ffc300', 'lean bulk': '#30d158', 'definizione': '#3a86ff' };
+    const allFasiRaw = events.filter(e => e.tipo === 'fase' && e.data_fine);
+    const mainFasi = allFasiRaw.filter(f => !f.indicativo);
+    const futureIndicative = allFasiRaw.filter(f => f.indicativo);
+    const allFasi = mainFasi.length >= 2 ? mainFasi : allFasiRaw;
+    const FASE_COLORI = {
+      'cut': '#ff453a',
+      'transizione': '#ffc300',
+      'costruzione': '#30d158',
+      'lean bulk': '#30d158',
+      'definizione': '#3a86ff',
+      'ricarica': '#a855f7'
+    };
 
     if (tlBox && allFasi.length >= 2) {
       const globalStart = new Date(allFasi[0].data + 'T00:00:00');
       const globalEnd = new Date(allFasi[allFasi.length - 1].data_fine + 'T00:00:00');
-      const totalDays = (globalEnd - globalStart) / 86400000;
+      const totalDays = Math.max(1, (globalEnd - globalStart) / 86400000);
       const todayPos = Math.max(0, Math.min(100, ((new Date(TODAY + 'T00:00:00') - globalStart) / 86400000 / totalDays) * 100));
 
-      // Determina colore fase corrente
       let currentColor = 'var(--accent)';
       if (currentFase) {
         const tl = currentFase.titolo.toLowerCase();
@@ -4637,26 +4710,30 @@ async function buildPhaseAppointments() {
       }
 
       const bars = allFasi.map(f => {
-        const dur = (new Date(f.data_fine + 'T00:00:00') - new Date(f.data + 'T00:00:00')) / 86400000;
+        const dur = Math.max(7, (new Date(f.data_fine + 'T00:00:00') - new Date(f.data + 'T00:00:00')) / 86400000);
         const titleLow = f.titolo.toLowerCase();
         let color = '#6e6e73';
         for (const [key, c] of Object.entries(FASE_COLORI)) { if (titleLow.includes(key)) { color = c; break; } }
         const isCurrent = currentFase && f.data === currentFase.data;
-        return `<div style="flex:${Math.round(dur)};background:${color};opacity:${isCurrent ? '1' : '0.3'};border-radius:3px" title="${f.titolo}"></div>`;
+        return `<div style="flex:${Math.round(dur)};background:${color};opacity:${isCurrent ? '1' : '0.32'};border-radius:3px" title="${f.titolo}"></div>`;
       }).join('');
 
       const labels = allFasi.map(f => {
-        const dur = (new Date(f.data_fine + 'T00:00:00') - new Date(f.data + 'T00:00:00')) / 86400000;
-        const shortName = f.titolo.replace(/^FASE \d+[b]?\s*—\s*/, '');
+        const dur = Math.max(7, (new Date(f.data_fine + 'T00:00:00') - new Date(f.data + 'T00:00:00')) / 86400000);
+        const shortName = f.titolo.replace(/^FASE \d+[b]?\s*[—-]\s*/i, '');
         const isCurrent = currentFase && f.data === currentFase.data;
-        return `<div style="flex:${Math.round(dur)};font-size:8px;color:${isCurrent ? 'var(--t1)' : 'var(--t3)'};font-weight:${isCurrent ? '800' : '500'};text-align:center;overflow:hidden;white-space:nowrap">${shortName}</div>`;
+        return `<div style="flex:${Math.round(dur)};font-size:8px;color:${isCurrent ? 'var(--t1)' : 'var(--t3)'};font-weight:${isCurrent ? '800' : '500'};text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${shortName}">${shortName}</div>`;
       }).join('');
+
+      const nextCycleHtml = futureIndicative.length
+        ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:10px;color:var(--t3)">Prossimo ciclo: <span style="color:var(--t2);font-weight:600">${futureIndicative[0].titolo}</span> (da ${fmtMonthYear(futureIndicative[0].data)})</div>`
+        : '';
 
       tlBox.innerHTML = `
         <div style="background:linear-gradient(135deg,var(--bg2),#141416);border:1px solid var(--border);border-radius:16px;padding:18px;overflow:hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
             <div>
-              <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1.5px">PIANO GENERALE</div>
+              <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1.5px">ROADMAP 2027</div>
               ${currentFase ? `<div style="font-size:15px;font-weight:800;color:var(--t1);margin-top:4px">${currentFase.titolo}</div>` : ''}
               ${weekNum ? `<div style="font-size:12px;color:${currentColor};font-weight:700;margin-top:2px">Settimana ${weekNum} di ${activeProgram.weeks}</div>` : ''}
             </div>
@@ -4668,8 +4745,9 @@ async function buildPhaseAppointments() {
           </div>
           <div style="display:flex;gap:2px;margin-top:4px">${labels}</div>
           <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:9px;color:var(--t3)">
-            <span>Set '26</span><span>Giu '27</span>
+            <span>${fmtMonthYear(allFasi[0].data)}</span><span>${fmtMonthYear(allFasi[allFasi.length - 1].data_fine)}</span>
           </div>
+          ${nextCycleHtml}
         </div>`;
     }
 
@@ -4701,13 +4779,13 @@ async function buildPhaseAppointments() {
       if (todayEvents.length) {
         notifBox.innerHTML = todayEvents.map(ev => {
           const isToday = ev.data === TODAY;
-          const color = icons[ev.tipo] ? (ev.tipo.includes('check') ? '#3a86ff' : '#ffc300') : '#6e6e73';
+          const color = ev.tipo === 'donazione' ? '#ff453a' : (ev.tipo?.includes('check') ? '#3a86ff' : '#ffc300');
           return `
             <div style="padding:10px 14px;background:${color}10;border:1px solid ${color}25;border-radius:10px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
               <span style="font-size:16px">${icons[ev.tipo] || '📌'}</span>
               <div style="flex:1">
                 <div style="font-size:12px;font-weight:700;color:var(--t1)">${ev.titolo}</div>
-                <div style="font-size:11px;color:var(--t2)">${isToday ? 'Oggi' : 'Domani'}${ev.azione ? ' · ' + ev.azione : ''}</div>
+                <div style="font-size:11px;color:var(--t2)">${isToday ? 'Oggi' : 'Domani'}${ev.azione ? ' · ' + ev.azione : (ev.descrizione ? ' · ' + ev.descrizione.slice(0, 90) : '')}</div>
               </div>
               <button onclick="this.parentNode.remove()" style="background:none;border:none;color:var(--t3);font-size:16px;cursor:pointer;padding:4px">✕</button>
             </div>`;

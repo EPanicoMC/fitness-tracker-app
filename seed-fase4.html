@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KOVA. – Aggiornamento Fase 4 & Roadmap 2027 (r2)</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="ph">
+    <h1>🎄 Aggiornamento Fase 4 &amp; Roadmap 2027 (r2)</h1>
+  </div>
+
+  <div class="card">
+    <div id="user-banner" style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--t2)">
+      🔐 Verifica autenticazione...
+    </div>
+    <p style="color:var(--t2);font-size:13px;line-height:1.55;margin-bottom:12px">
+      Aggiorna in modo coerente e <b>non distruttivo</b> i dati per <code>enricopanico@gmail.com</code>:
+    </p>
+    <ul style="color:var(--t2);font-size:12px;line-height:1.7;margin:0 0 14px 18px;padding:0">
+      <li><b>Scheda Fase 4 (r2):</b> spegne le vecchie schede (<code>active: false</code>, nessuna cancellazione) e attiva <b>Full Body A/B + MICRO-DELT + CORPO-LIBERO</b> (palestra fuori casa, nessuna progressione fino al 04/01).</li>
+      <li><b>Dieta Fase 4 (r2):</b> spegne i vecchi piani (<code>active: false</code>, nessuna cancellazione) e attiva <b>ON 2.404 / OFF 2.186 kcal</b> (P ≥ 150g, struttura fissa post-WO, Milbona, bowl, schemi pasto libero, viaggio, donazione, kit contenimento, lista spesa).</li>
+      <li><b>Roadmap 2027 (r2) &amp; Calendario:</b> archivia gli eventi/fasi superati (<code>active: false, archived: true</code> — nessuna cancellazione), mantiene lo storico Fase 3 e carica F3 chiusa (17/12), F4 Transizione, F5 Costruzione pulita, F6 Definizione, F7 Ricarica e traguardo (27/06/2027), F8 Costruzione 2, tutti i 25 check e gli eventi festivi/viaggio/donazione.</li>
+      <li><b>Impostazioni profilo:</b> adegua <code>steps_goal: 10000</code>, <code>goal_type: 'maintain'</code>, <code>weight_target: 72.4</code>, <code>fat_target: 12.5</code>, <code>morning_weighin_reminder: false</code> (pesate sospese fino al 03/01) e <code>phase_config</code> Fase 4 (salvando snapshot precedente).</li>
+    </ul>
+    <p style="color:var(--green);font-size:12px;margin-bottom:16px">
+      ✅ Idempotente e sicuro: nessun documento storico viene eliminato.
+    </p>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-v" id="btn-all" onclick="window.runAll()">🚀 Aggiorna Tutto (Coerente)</button>
+      <button class="btn btn-ghost" id="btn-inspect" onclick="window.inspectCurrent()">🔍 Ispeziona Dati Attuali</button>
+      <button class="btn btn-flat" id="btn-prog" onclick="window.seedProgram()">💪 Solo Scheda F4</button>
+      <button class="btn btn-flat" id="btn-diet" onclick="window.seedDiet()">🥗 Solo Dieta F4</button>
+      <button class="btn btn-flat" id="btn-road" onclick="window.seedRoadmap()">🗺️ Solo Roadmap &amp; Calendario</button>
+      <button class="btn btn-flat" id="btn-sett" onclick="window.seedSettings()">⚙️ Solo Settings F4</button>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <a href="index.html" class="btn btn-ghost btn-sm" style="text-decoration:none">🏠 Home</a>
+      <a href="programs.html" class="btn btn-ghost btn-sm" style="text-decoration:none">💪 Schede</a>
+      <a href="diet.html" class="btn btn-ghost btn-sm" style="text-decoration:none">🥗 Dieta</a>
+      <a href="diary.html#cal" class="btn btn-ghost btn-sm" style="text-decoration:none">📅 Calendario</a>
+      <a href="session.html" class="btn btn-ghost btn-sm" style="text-decoration:none">🏋️ Allenati</a>
+    </div>
+  </div>
+
+  <div id="log" style="font-size:12px;font-family:monospace;color:var(--t2);line-height:1.85;margin-top:16px;padding:12px;background:var(--bg2);border-radius:12px;border:1px solid var(--border);min-height:100px"></div>
+</div>
+
+<script type="module">
+import {
+  db, getUserId, doc, getDoc, getDocs, setDoc, collection
+} from './js/firebase-config.js';
+import { requireAuth } from './js/app.js';
+import { PHASE_CONFIG } from './js/phase-config.js';
+
+const TARGET_EMAIL = 'enricopanico@gmail.com';
+const VERSION = '2026-12-17-r2';
+const DOC_ID = 'fase4_transizione_2026_12_17_r2';
+
+function log(msg, level = 'ok') {
+  const el = document.getElementById('log');
+  const colors = { ok: 'var(--green)', err: 'var(--red)', warn: '#ffc300', info: 'var(--t2)' };
+  el.innerHTML += `<div style="color:${colors[level] || 'var(--t2)'}">${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function checkTargetUser() {
+  const uid = getUserId();
+  if (!uid) {
+    log('❌ Utente non autenticato! Fai login prima.', 'err');
+    return null;
+  }
+  if (uid !== TARGET_EMAIL) {
+    const ok = confirm(`Sei autenticato come "${uid}" invece di "${TARGET_EMAIL}". Vuoi procedere comunque su "${uid}"?`);
+    if (!ok) {
+      log(`⚠️ Operazione annullata: utente attuale (${uid}) diverso da ${TARGET_EMAIL}.`, 'warn');
+      return null;
+    }
+  }
+  return uid;
+}
+
+async function fetchJson(path) {
+  const res = await fetch(path, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Impossibile leggere ${path} (HTTP ${res.status})`);
+  return await res.json();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TRASFORMAZIONI DA JSON UFFICIALI → SCHEMA APP KOVA
+// ═══════════════════════════════════════════════════════════════
+
+function transformExercise(e) {
+  if (Array.isArray(e.componenti) && e.componenti.length) {
+    return {
+      name: e.nome,
+      ordine: e.ordine != null ? String(e.ordine) : null,
+      abbinato_con: e.abbinato_con || null,
+      muscoli: e.muscoli || null,
+      descrizione: e.descrizione || null,
+      errori_da_evitare: e.errori_da_evitare || null,
+      sets: null,
+      reps: null,
+      rest_seconds: e.recupero_sec || 30,
+      rpe_target: e.rpe || null,
+      weight_per_set: [],
+      notes: e.note || '',
+      durata_min: e.durata_min || 4,
+      componenti: e.componenti
+    };
+  }
+
+  let reps = '';
+  if (e.rip != null) {
+    reps = String(e.rip);
+  } else if (e.rip_min != null && e.rip_max != null) {
+    reps = e.rip_min === e.rip_max ? `${e.rip_min}` : `${e.rip_min}-${e.rip_max}`;
+  } else {
+    reps = '10';
+  }
+
+  const out = {
+    name: e.nome,
+    ordine: e.ordine != null ? String(e.ordine) : null,
+    abbinato_con: e.abbinato_con || null,
+    muscoli: e.muscoli || null,
+    descrizione: e.descrizione || null,
+    errori_da_evitare: e.errori_da_evitare || null,
+    sets: e.serie,
+    reps,
+    rip_min: e.rip_min ?? null,
+    rip_max: e.rip_max ?? null,
+    rest_seconds: e.recupero_sec || 60,
+    rpe_target: e.rpe ?? null,
+    incremento_kg: e.incremento_kg ?? null,
+    weight_per_set: [],
+    notes: e.note || '',
+    variante_sicura: e.variante_sicura || null,
+    intensificazione: e.intensificazione || null,
+    per_lato: !!e.per_lato,
+    superset: !!e.superset
+  };
+
+  if (e.superset) {
+    out.rip_min_b = e.rip_min_b ?? null;
+    out.rip_max_b = e.rip_max_b ?? null;
+  }
+
+  return out;
+}
+
+function buildSession(seduta, defaultTime = '08:00') {
+  return {
+    name: seduta.nome,
+    session_id: seduta.id,
+    time: seduta.ora || defaultTime,
+    durata_stimata_min: seduta.durata_stimata_min || 55,
+    quando: seduta.quando || null,
+    se_hai_poco_tempo: seduta.se_hai_poco_tempo || null,
+    cardio: null,
+    exercises: (seduta.esercizi || []).map(transformExercise)
+  };
+}
+
+function formatAlimenti(alimenti) {
+  return (alimenti || []).map(a => {
+    if (a.fette !== undefined) return `${a.nome} ×${a.fette} fette`;
+    if (a.n !== undefined) return `${a.nome} ×${a.n}`;
+    if (a.g !== undefined) {
+      const gStr = String(a.g).trim();
+      return /^\d+(\.\d+)?$/.test(gStr) ? `${a.nome} ${gStr}g` : `${a.nome} (${gStr})`;
+    }
+    return a.nome;
+  }).join(' + ');
+}
+
+function mealType(pasto) {
+  const low = (pasto || '').toLowerCase();
+  if (low.includes('pre-workout')) return 'pre_workout';
+  if (low.includes('post-workout')) return 'post_workout';
+  if (low.includes('colazione')) return 'colazione';
+  if (low.includes('pranzo')) return 'pranzo';
+  if (low.includes('spuntino 1')) return 'spuntino';
+  if (low.includes('spuntino 2') || low.includes('bowl')) return 'merenda';
+  if (low.includes('cena')) return 'cena';
+  return low.replace(/[^a-z0-9]/g, '_');
+}
+
+function normalizeTime(ora, pasto) {
+  if (!ora) return '';
+  if (/^\d{1,2}:\d{2}$/.test(ora.trim())) {
+    const [h, m] = ora.trim().split(':');
+    return `${h.padStart(2, '0')}:${m}`;
+  }
+  const low = (pasto || '').toLowerCase();
+  if (low.includes('pre-workout')) return 'Pre-WO';
+  if (low.includes('post-workout')) return 'Post-WO';
+  return ora;
+}
+
+function standardizeOpzione(opt) {
+  const res = {
+    id: opt.id,
+    alimenti: opt.alimenti,
+    kcal: opt.kcal,
+    protein: opt.P,
+    carbs: opt.C,
+    fats: opt.G
+  };
+  if (opt.nota) res.nota = opt.nota;
+  return res;
+}
+
+function buildMeal(raw) {
+  const optA = raw.opzioni.find(o => o.id === 'A') || raw.opzioni[0];
+  const others = raw.opzioni.filter(o => o.id !== optA.id);
+  const itemsA = formatAlimenti(optA.alimenti) + (optA.nota ? ` (${optA.nota})` : '');
+  return {
+    type: mealType(raw.pasto),
+    label: raw.pasto,
+    time: normalizeTime(raw.ora, raw.pasto),
+    timing_note: raw.ora || null,
+    items: itemsA,
+    kcal: optA.kcal,
+    protein: optA.P,
+    carbs: optA.C,
+    fats: optA.G,
+    nota: optA.nota || null,
+    opzioni: raw.opzioni.map(standardizeOpzione),
+    target: {
+      kcal: raw.target.kcal,
+      protein: raw.target.P,
+      carbs: raw.target.C,
+      fats: raw.target.G
+    },
+    variants: others.length ? others.map(o => ({
+      label: `Opzione ${o.id}`,
+      detail: formatAlimenti(o.alimenti) + (o.nota ? ` (${o.nota})` : ''),
+      kcal: o.kcal,
+      protein: o.P,
+      carbs: o.C,
+      fats: o.G
+    })) : null
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DISATTIVAZIONE NON DISTRUTTIVA
+// ═══════════════════════════════════════════════════════════════
+
+async function deactivateCollection(userId, collName, keepDocId = null) {
+  const snap = await getDocs(collection(db, 'users', userId, collName));
+  const nowIso = new Date().toISOString();
+  let count = 0;
+  for (const d of snap.docs) {
+    if (d.id === keepDocId) continue;
+    const data = d.data();
+    if (data.active) {
+      await setDoc(doc(db, 'users', userId, collName, d.id), {
+        active: false,
+        archived_at: nowIso,
+        archived_reason: `superseded_by_${VERSION}`
+      }, { merge: true });
+      log(`  ↳ Spento (non cancellato): ${data.name || d.id}`, 'warn');
+      count++;
+    }
+  }
+  if (count === 0) log(`  ↳ Nessun documento attivo precedente da spegnere in ${collName}.`, 'info');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ISPEZIONE STATO ATTUALE (SOLA LETTURA)
+// ═══════════════════════════════════════════════════════════════
+
+window.inspectCurrent = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+  log(`🔍 Ispezione Firestore per ${userId}...`, 'info');
+
+  try {
+    const [progs, diets, evts, roads, sett] = await Promise.all([
+      getDocs(collection(db, 'users', userId, 'programs')),
+      getDocs(collection(db, 'users', userId, 'diet_plans')),
+      getDocs(collection(db, 'users', userId, 'calendar_events')),
+      getDocs(collection(db, 'users', userId, 'roadmaps')),
+      getDoc(doc(db, 'users', userId, 'settings', 'app'))
+    ]);
+
+    log(`💪 Programs (${progs.size}):`, 'info');
+    progs.forEach(d => {
+      const x = d.data();
+      log(`   • [${x.active ? 'ATTIVO' : 'spento'}] ${d.id} — ${x.name || 'senza nome'} (${x.fase || ''})`, x.active ? 'ok' : 'info');
+    });
+
+    log(`🥗 Diet plans (${diets.size}):`, 'info');
+    diets.forEach(d => {
+      const x = d.data();
+      log(`   • [${x.active ? 'ATTIVO' : 'spento'}] ${d.id} — ${x.name || 'senza nome'} (ON ${x.day_on?.kcal || 0} / OFF ${x.day_off?.kcal || 0})`, x.active ? 'ok' : 'info');
+    });
+
+    const activeEvts = evts.docs.filter(d => !d.id.startsWith('_ricorrenze') && d.data().active !== false);
+    const archivedEvts = evts.docs.filter(d => !d.id.startsWith('_ricorrenze') && d.data().active === false);
+    const activeFasi = activeEvts.filter(d => d.data().tipo === 'fase').map(d => `${d.data().titolo} (${d.data().data}→${d.data().data_fine})`);
+    log(`📅 Calendar events: ${activeEvts.length} attivi, ${archivedEvts.length} archiviati`, 'info');
+    activeFasi.forEach(f => log(`   • Fase attiva: ${f}`, 'ok'));
+
+    log(`🗺️ Roadmaps (${roads.size}): ${roads.docs.map(d => `${d.id}[${d.data().active ? 'ATTIVO' : 'spento'}]`).join(', ') || 'nessuna'}`, 'info');
+
+    if (sett.exists()) {
+      const s = sett.data();
+      log(`⚙️ Settings/app: steps_goal=${s.steps_goal}, goal_type=${s.goal_type || s.profile?.goal_type}, weight_target=${s.profile?.weight_target}, fat_target=${s.profile?.fat_target}, weighin_rem=${s.morning_weighin_reminder}`, 'info');
+    }
+  } catch (e) {
+    log(`❌ Errore ispezione: ${e.message}`, 'err');
+    console.error(e);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  1. SEED SCHEDA FASE 4
+// ═══════════════════════════════════════════════════════════════
+
+window.seedProgram = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+
+  try {
+    log('💪 Carico data/scheda_fase4.json...', 'info');
+    const raw = await fetchJson('./data/scheda_fase4.json');
+
+    log('💪 Spengo le schede esistenti (active: false)...', 'info');
+    await deactivateCollection(userId, 'programs', DOC_ID);
+
+    const fbA = raw.sedute.find(s => s.id === 'FB-A');
+    const fbB = raw.sedute.find(s => s.id === 'FB-B');
+    const micro = raw.sedute.find(s => s.id === 'MICRO-DELT');
+    const corpo = raw.sedute.find(s => s.id === 'CORPO-LIBERO');
+
+    const programDoc = {
+      name: 'Full Body A/B — Fase 4 Transizione (feste)',
+      objective: 'maintenance',
+      fase: raw.meta.fase,
+      versione: raw.meta.versione,
+      start_date: raw.meta.valido_dal,
+      end_date: raw.meta.valido_al,
+      weeks: 3,
+      weeks_exact: raw.meta.settimane,
+      active: true,
+      palestra_default: 'fuori',
+      updated_at: new Date().toISOString(),
+
+      meta: raw.meta,
+      regole_globali: raw.regole_globali,
+      riscaldamento: raw.riscaldamento,
+      volume_settimanale: raw.volume_settimanale,
+      cardio_e_passi: raw.cardio_e_passi,
+      correttivo_apt_casa: raw.correttivo_apt_casa,
+      esercizi_riferimento_forza: raw.esercizi_riferimento_forza,
+      donazione_sangue: raw.donazione_sangue,
+      export_per_check: raw.export_per_check,
+      phase_config: PHASE_CONFIG,
+
+      blocchi_settimanali: [
+        {
+          settimane: '1-3',
+          date: '18/12-03/01',
+          modalita: 'Transizione feste (palestra fuori casa)',
+          rpe_fondamentali: 8,
+          rpe_isolamento: 9,
+          intensificazione: false,
+          carichi: 'Scegliere carico nel range di ripetizioni all\'RPE indicato. Carichi NON entrano nella progressione.',
+          nota: 'Prima seduta post-donazione (22-23/12): RPE 7 su tutto, recuperi +30s, nessun cardio. Ripartenza doppia progressione il 04/01 a casa dai carichi del 17/12.'
+        }
+      ],
+
+      progression_rule: [
+        'TRANSIZIONE FESTE (18/12/2026 – 03/01/2027) — PALESTRA FUORI CASA',
+        '• Rotazione A-B-A-B: 2-3 sedute/sett (min 48h tra sedute). Seduta saltata non si recupera.',
+        '• Abbinamenti (2a/2b, 3a/3b, 5a/5b): si alternano con il recupero indicato. Unico superset vero: tricipiti in FB-A.',
+        '• Carichi palestra fuori casa NON entrano nella progressione (registrare "palestra fuori").',
+        '• Nessuna intensificazione (no myo-reps, drop set, parziali) fino al 03/01.',
+        '• Post-donazione (21/12): nessuna seduta il 21/12; prima seduta 22 o 23/12 a RPE 7, recuperi +30s.',
+        '• Stop se cervicale, coccige o coscia sx > 3/10 → passare a variante sicura.',
+        '• Ripartenza doppia progressione il 04/01/2027 a casa dai riferimenti del 17/12.'
+      ].join('\n'),
+
+      // Martedì FB-A e Giovedì FB-B: garantisce alternanza A-B-A-B automatica in session.js
+      // e lascia i giorni di viaggio/donazione (19, 20, 21/12, 03/01) OFF di default.
+      schedule: {
+        monday: null,
+        tuesday: buildSession(fbA, '08:00'),
+        wednesday: null,
+        thursday: buildSession(fbB, '08:00'),
+        friday: null,
+        saturday: null,
+        sunday: null
+      },
+
+      // Sessioni opzionali / alternative (non avanzano la rotazione A-B)
+      extra_sessions: [
+        buildSession(micro, '10:00'),
+        buildSession(corpo, '09:00')
+      ]
+    };
+
+    await setDoc(doc(db, 'users', userId, 'programs', DOC_ID), programDoc);
+    log(`✅ Scheda Fase 4 salvata e attivata! ID: ${DOC_ID}`, 'ok');
+    log(`   📊 Rotazione: FB-A (${fbA.esercizi.length} es.) / FB-B (${fbB.esercizi.length} es.) + Opzionali: MICRO-DELT (${micro.esercizi.length} es.), CORPO-LIBERO (${corpo.esercizi.length} es.)`, 'info');
+  } catch (e) {
+    log(`❌ Errore scheda: ${e.message}`, 'err');
+    console.error(e);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  2. SEED DIETA FASE 4
+// ═══════════════════════════════════════════════════════════════
+
+window.seedDiet = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+
+  try {
+    log('🥗 Carico data/dieta_fase4.json...', 'info');
+    const raw = await fetchJson('./data/dieta_fase4.json');
+
+    log('🥗 Spengo i piani dieta esistenti (active: false)...', 'info');
+    await deactivateCollection(userId, 'diet_plans', DOC_ID);
+
+    const mealsOn = raw.giorno_ON.map(buildMeal);
+    const mealsOff = raw.giorno_OFF.map(buildMeal);
+
+    const sumMeals = ms => ms.reduce((a, m) => ({
+      kcal: a.kcal + (m.kcal || 0),
+      protein: a.protein + (m.protein || 0),
+      carbs: a.carbs + (m.carbs || 0),
+      fats: a.fats + (m.fats || 0)
+    }), { kcal: 0, protein: 0, carbs: 0, fats: 0 });
+
+    const sumOn = sumMeals(mealsOn);
+    const sumOff = sumMeals(mealsOff);
+
+    const dietDoc = {
+      name: 'Transizione Feste 2.404/2.186 kcal — Fase 4',
+      fase: raw.meta.fase,
+      versione: raw.meta.versione,
+      active: true,
+      updated_at: new Date().toISOString(),
+
+      meta: raw.meta,
+      valori_riferimento_per_100g: raw.valori_riferimento_per_100g,
+      target_giornalieri: raw.target_giornalieri,
+      regola_grassi: raw.regola_grassi,
+      nota_miele: raw.nota_miele,
+      calendario: raw.calendario,
+      pasti_liberi: raw.pasti_liberi,
+      giorno_pasto_libero: raw.giorno_pasto_libero,
+      metodo_del_piatto: raw.metodo_del_piatto,
+      kit_contenimento: raw.kit_contenimento,
+      quanto_vale: raw.quanto_vale,
+      viaggio: raw.viaggio,
+      giorno_donazione: raw.giorno_donazione,
+      alcol: raw.alcol,
+      integratori: raw.integratori,
+      lista_spesa_fuori_casa_settimanale: raw.lista_spesa_fuori_casa_settimanale,
+      export_per_check: raw.export_per_check,
+
+      day_on: {
+        kcal: sumOn.kcal,
+        protein: sumOn.protein,
+        carbs: sumOn.carbs,
+        fats: sumOn.fats,
+        meals: mealsOn
+      },
+      day_off: {
+        kcal: sumOff.kcal,
+        protein: sumOff.protein,
+        carbs: sumOff.carbs,
+        fats: sumOff.fats,
+        meals: mealsOff
+      }
+    };
+
+    await setDoc(doc(db, 'users', userId, 'diet_plans', DOC_ID), dietDoc);
+    log(`✅ Piano dieta Fase 4 salvato e attivato! ID: ${DOC_ID}`, 'ok');
+    log(`   📊 ON: ${sumOn.kcal} kcal (P:${sumOn.protein}g C:${sumOn.carbs}g G:${sumOn.fats}g) — ${mealsOn.length} pasti`, 'info');
+    log(`   📊 OFF: ${sumOff.kcal} kcal (P:${sumOff.protein}g C:${sumOff.carbs}g G:${sumOff.fats}g) — ${mealsOff.length} pasti`, 'info');
+  } catch (e) {
+    log(`❌ Errore dieta: ${e.message}`, 'err');
+    console.error(e);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  3. SEED ROADMAP 2027 (r2) & CALENDARIO (NON DISTRUTTIVO)
+// ═══════════════════════════════════════════════════════════════
+
+function classifySpecialEvent(evtText) {
+  const low = (evtText || '').toLowerCase();
+  if (low.includes('donazione')) return 'donazione';
+  if (low.includes('viaggio') || low.includes('rientro')) return 'viaggio';
+  if (low.includes('pasto libero') || low.includes('pasqua') || low.includes('pasquetta')) return 'pasto_libero';
+  if (low.includes('scadenza') || low.includes('consegna')) return 'scadenza';
+  if (low.includes('scarico') || low.includes('diet break')) return 'blocco_scheda';
+  if (low.includes('traguardo')) return 'traguardo';
+  return 'blocco_scheda';
+}
+
+window.seedRoadmap = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+
+  try {
+    log('🗺️ Carico data/roadmap_2027.json e data/dieta_fase4.json...', 'info');
+    const [roadmap, dieta] = await Promise.all([
+      fetchJson('./data/roadmap_2027.json'),
+      fetchJson('./data/dieta_fase4.json')
+    ]);
+    const nowIso = new Date().toISOString();
+
+    // A) Salva il documento completo roadmap in users/{uid}/roadmaps (spegnendo eventuali vecchi)
+    await deactivateCollection(userId, 'roadmaps', 'roadmap_2027_r2');
+    await setDoc(doc(db, 'users', userId, 'roadmaps', 'roadmap_2027_r2'), {
+      ...roadmap,
+      active: true,
+      updated_at: nowIso
+    });
+    log('✅ Roadmap completa salvata in roadmaps/roadmap_2027_r2', 'ok');
+
+    // B) Archivia (active: false, MAI cancellare!) le vecchie fasi e i vecchi eventi futuri (>= 2026-12-07)
+    log('📅 Archiviazione non distruttiva vecchie fasi e vecchi eventi futuri...', 'info');
+    const evSnap = await getDocs(collection(db, 'users', userId, 'calendar_events'));
+    let archivedCount = 0;
+
+    for (const d of evSnap.docs) {
+      const data = d.data();
+      // Backup _ricorrenze Fase 3 prima di aggiornare
+      if (d.id === '_ricorrenze' && data.fase !== 'Fase 4') {
+        await setDoc(doc(db, 'users', userId, 'calendar_events', '_ricorrenze_fase3_backup'), {
+          ...data,
+          active: false,
+          archived: true,
+          archived_at: nowIso
+        });
+        log('  ↳ Backup _ricorrenze Fase 3 salvato in _ricorrenze_fase3_backup', 'info');
+        continue;
+      }
+      if (d.id.startsWith('_ricorrenze')) continue;
+      if (d.id.startsWith('r2_')) continue; // propri della nuova r2
+
+      const isPhase = data.tipo === 'fase';
+      const isSupersededFuture = (data.data || '') >= '2026-12-07';
+      if ((isPhase || isSupersededFuture) && data.active !== false) {
+        await setDoc(doc(db, 'users', userId, 'calendar_events', d.id), {
+          active: false,
+          archived: true,
+          archived_at: nowIso,
+          superseded_by: VERSION
+        }, { merge: true });
+        archivedCount++;
+      }
+    }
+    log(`  ↳ ${archivedCount} vecchi documenti archiviati (active: false, storico preservato)`, 'warn');
+
+    // C) Aggiorna _ricorrenze per Fase 4
+    await setDoc(doc(db, 'users', userId, 'calendar_events', '_ricorrenze'), {
+      fase: 'Fase 4',
+      versione: VERSION,
+      ricorrenze: [
+        { giorno: 'martedi', ora: '08:00', evento: 'FB-A — Full body A (~55\', palestra fuori). Mar 22/12 a RPE 7 post-donazione.' },
+        { giorno: 'giovedi', ora: '08:00', evento: 'FB-B — Full body B (~55\', palestra fuori). 24/12 e 31/12 al mattino prima della cena libera.' },
+        { giorno: 'sabato', ora: '09:00', evento: 'Opzionale 3ª seduta (alternanza A-B) oppure giorno OFF + eventuale MICRO-DELT (8\')' },
+        { giorno: 'giorni OFF', evento: 'Cardio mattino facoltativo (max 3x/sett: camminata 30-40\' o corsa facile 20-30\'); MICRO-DELT con elastico (max 2x/sett)' },
+        { giorno: 'ogni giorno', evento: 'Nessuna pesata fino al 03/01; proteine ≥ 150g; passi ≥ 10.000 (6.000 viaggio); correttivo APT serale 5\'; creatina 5g; caffè max 14:00' }
+      ]
+    });
+
+    // D) Scrivi le nuove FASI Roadmap 2027 r2 (prefisso r2_ per non sovrascrivere i vecchi doc!)
+    const FASI_EVENTS = [
+      {
+        id: 'r2_2026-09-14_fase',
+        data: '2026-09-14',
+        data_fine: '2026-12-17',
+        tipo: 'fase',
+        fase_id: 'F3',
+        stato: 'chiusa',
+        titolo: 'FASE 3 — CUT',
+        descrizione: 'Chiusa il 17/12/2026. Intermedio alto: peso 74,07 kg (soglia 74,0), vita 82,5 cm (soglia 83), forza in crescita. Circa -3 kg di grasso dal 05/10.',
+        esito: 'Chiusa · 74,07 kg · vita 82,5 cm · ~16% BF'
+      },
+      {
+        id: 'r2_2026-12-17_fase',
+        data: '2026-12-17',
+        data_fine: '2027-01-03',
+        tipo: 'fase',
+        fase_id: 'F4',
+        stato: 'in corso',
+        titolo: 'FASE 4 — TRANSIZIONE (FESTE)',
+        descrizione: '2,5 settimane a mantenimento (TDEE 2.460). ON 2.404 / OFF 2.186 kcal, P ≥ 150g, 2-3 Full Body A/B, passi ≥ 10.000. Nessuna pesata fino al 03/01.',
+        esito: 'Grasso entro +0,5/0,8 kg · forza invariata'
+      },
+      {
+        id: 'r2_2027-01-04_fase',
+        data: '2027-01-04',
+        data_fine: '2027-03-14',
+        tipo: 'fase',
+        fase_id: 'F5',
+        stato: 'programmata',
+        titolo: 'FASE 5 — COSTRUZIONE PULITA',
+        descrizione: '10 settimane (1 rientro + 9 surplus minimo ~+120 kcal: ON ~2.750 / OFF ~2.350). 4 sedute U/L. Tetto vita ≤ 84,0 cm. Ritmo +0,1/+0,15 kg/sett.',
+        esito: '75,5–76,0 kg · vita ≤ 84 cm · forza +5/10%'
+      },
+      {
+        id: 'r2_2027-03-15_fase',
+        data: '2027-03-15',
+        data_fine: '2027-06-13',
+        tipo: 'fase',
+        fase_id: 'F6',
+        stato: 'programmata',
+        titolo: 'FASE 6 — DEFINIZIONE',
+        descrizione: '13 settimane (12 deficit ~-420 kcal + 1 diet break 26/04-02/05). ON ~2.250 / OFF ~1.950, P 190-200g, passi 12.000. Ritmo -0,35/-0,4 kg/sett.',
+        esito: '71,2–71,8 kg · vita 79,5–80,5 cm · 12–13% BF'
+      },
+      {
+        id: 'r2_2027-06-14_fase',
+        data: '2027-06-14',
+        data_fine: '2027-06-27',
+        tipo: 'fase',
+        fase_id: 'F7',
+        stato: 'programmata',
+        titolo: 'FASE 7 — RICARICA E TRAGUARDO',
+        descrizione: '2 settimane a mantenimento tarato al 13/06 (circa ON 2.650 / OFF 2.250), 4 sedute volume pieno. Pienezza muscolare senza grasso.',
+        esito: '72–72,8 kg · vita 79,5–80,5 cm · 12–13% BF'
+      },
+      {
+        id: 'r2_2027-07-05_fase',
+        data: '2027-07-05',
+        data_fine: '2028-02-29',
+        tipo: 'fase',
+        fase_id: 'F8',
+        stato: 'indicativa',
+        indicativo: true,
+        titolo: 'FASE 8 — COSTRUZIONE 2',
+        descrizione: 'Blocco lungo (~30 sett., indicativo): surplus +150/250, +0,1/+0,2 kg/sett, tetto vita +3 cm dal 27/06, grasso max ~16%. Parametri fissati al 27/06.',
+        esito: '~76–77 kg a 15–16% BF'
+      }
+    ];
+
+    let written = 0;
+    for (const f of FASI_EVENTS) {
+      await setDoc(doc(db, 'users', userId, 'calendar_events', f.id), {
+        data: f.data,
+        data_fine: f.data_fine,
+        tipo: f.tipo,
+        fase_id: f.fase_id,
+        stato: f.stato,
+        indicativo: !!f.indicativo,
+        titolo: f.titolo,
+        descrizione: f.descrizione,
+        esito: f.esito,
+        azione: null,
+        active: true,
+        roadmap_version: VERSION
+      });
+      written++;
+    }
+
+    // E) Scrivi tutti i 25 check da roadmap.mappa_check.check
+    const TIPO_MAP = { micro: 'micro_check', completo: 'check_completo', cancello: 'cancello' };
+    for (const c of (roadmap.mappa_check?.check || [])) {
+      const isTraguardo = (c.nome || '').toUpperCase().includes('TRAGUARDO');
+      const tipo = isTraguardo ? 'traguardo' : (TIPO_MAP[c.tipo] || 'micro_check');
+      const attesoParts = Object.entries(c.atteso || {}).map(([k, v]) => `${k}: ${v}`);
+      const titolo = isTraguardo
+        ? 'TRAGUARDO 27/06/2027'
+        : `${c.tipo === 'cancello' ? 'CANCELLO' : c.tipo === 'completo' ? 'Check completo' : 'Micro-check'} ${c.fase} S${c.settimana}${c.nome ? ' — ' + c.nome : ''}`;
+      const descParts = [];
+      if (attesoParts.length) descParts.push(`Atteso: ${attesoParts.join(' · ')}`);
+      if (c.nota) descParts.push(c.nota);
+      if (c.decisione) descParts.push(`Decisione: ${c.decisione}`);
+
+      const docId = `r2_${c.data}_${tipo}`;
+      await setDoc(doc(db, 'users', userId, 'calendar_events', docId), {
+        data: c.data,
+        data_fine: null,
+        tipo,
+        fase_id: c.fase,
+        settimana: c.settimana,
+        titolo,
+        descrizione: descParts.join(' | '),
+        azione: c.portare || null,
+        esito: null,
+        active: true,
+        roadmap_version: VERSION
+      });
+      written++;
+    }
+
+    // F) Scrivi gli eventi speciali da roadmap.calendario_eventi (arricchiti con le note di dieta_fase4.calendario)
+    const dietaNotesByDate = {};
+    for (const dc of (dieta.calendario || [])) {
+      dietaNotesByDate[dc.data] = [dc.tipo, dc.note].filter(Boolean).join(' — ');
+    }
+
+    for (const ev of (roadmap.calendario_eventi || [])) {
+      // Evita duplicati con gli inizi fase e il traguardo (già creati sopra),
+      // ma conserva il promemoria del 04/01 per riprendere le pesate mattutine!
+      const low = (ev.evento || '').toLowerCase();
+      if (low.includes('pesata ogni mattina')) {
+        await setDoc(doc(db, 'users', userId, 'calendar_events', `r2_${ev.data}_ev_blocco_scheda`), {
+          data: ev.data,
+          data_fine: null,
+          tipo: 'blocco_scheda',
+          titolo: 'Ripresa pesate ogni mattina · Settimana di rientro F5',
+          descrizione: dietaNotesByDate[ev.data] || ev.evento,
+          azione: 'Riattiva promemoria pesata mattutina. Kcal ON 2.400 / OFF 2.200, carichi 17/12 a RPE 7 fino al 10/01.',
+          esito: null,
+          active: true,
+          roadmap_version: VERSION
+        });
+        written++;
+        continue;
+      }
+      if (low.startsWith('inizio fase') || low.startsWith('inizio ricarica') || low.startsWith('inizio costruzione') || low === 'traguardo') {
+        continue;
+      }
+      const tipo = classifySpecialEvent(ev.evento);
+      const docId = `r2_${ev.data}_ev_${tipo}`;
+      const extraNote = dietaNotesByDate[ev.data] || null;
+      await setDoc(doc(db, 'users', userId, 'calendar_events', docId), {
+        data: ev.data,
+        data_fine: null,
+        tipo,
+        titolo: ev.evento,
+        descrizione: extraNote || ev.evento,
+        azione: tipo === 'donazione'
+          ? 'Niente palestra, cardio o alcol. Colazione leggera senza latticini/grassi, +1L acqua.'
+          : tipo === 'pasto_libero'
+          ? 'Pre-load 30g whey 20-30 min prima; proteine min 150g; camminata 30-45 min.'
+          : tipo === 'viaggio'
+          ? 'Whey + Milbona + frutta in borsa; passi ≥ 6.000; acqua 2,5 L; creatina 5g.'
+          : null,
+        esito: null,
+        active: true,
+        roadmap_version: VERSION
+      });
+      written++;
+    }
+
+    log(`✅ ${written} eventi Roadmap 2027 (r2) salvati in calendar_events!`, 'ok');
+  } catch (e) {
+    log(`❌ Errore roadmap/calendario: ${e.message}`, 'err');
+    console.error(e);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  4. SEED SETTINGS/APP COERENTI CON FASE 4 & ROADMAP 2027 r2
+// ═══════════════════════════════════════════════════════════════
+
+window.seedSettings = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+
+  try {
+    log('⚙️ Aggiorno settings/app per Fase 4 (con backup snapshot precedente)...', 'info');
+    const ref = doc(db, 'users', userId, 'settings', 'app');
+    const snap = await getDoc(ref);
+    const cur = snap.exists() ? snap.data() : {};
+
+    // Backup dei vecchi parametri Fase 3 una sola volta
+    const prevBackup = cur.previous_phase_settings || {};
+    if (!prevBackup.fase3) {
+      prevBackup.fase3 = {
+        saved_at: new Date().toISOString(),
+        steps_goal: cur.steps_goal ?? null,
+        goal_type: cur.goal_type ?? cur.profile?.goal_type ?? null,
+        target_rate_kg_week: cur.target_rate_kg_week ?? cur.profile?.target_rate_kg_week ?? null,
+        weight_target: cur.profile?.weight_target ?? null,
+        fat_target: cur.profile?.fat_target ?? null,
+        morning_weighin_reminder: cur.morning_weighin_reminder ?? null
+      };
+    }
+
+    const updated = {
+      profile: {
+        ...(cur.profile || {}),
+        weight_target: 72.4,
+        fat_target: 12.5,
+        body_fat: 16,
+        goal_type: 'maintain',
+        target_rate_kg_week: 0
+      },
+      goal_type: 'maintain',
+      target_rate_kg_week: 0,
+      steps_goal: 10000,
+      morning_weighin_reminder: false,
+      active_phase: 'F4',
+      roadmap_version: VERSION,
+      phase_config: PHASE_CONFIG,
+      previous_phase_settings: prevBackup,
+      updated_at: new Date().toISOString()
+    };
+
+    await setDoc(ref, updated, { merge: true });
+    log('✅ settings/app aggiornato: steps_goal=10000, goal_type=maintain, weight_target=72.4, fat_target=12.5, weighin_reminder=false', 'ok');
+  } catch (e) {
+    log(`❌ Errore settings: ${e.message}`, 'err');
+    console.error(e);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  ESEGUI TUTTO
+// ═══════════════════════════════════════════════════════════════
+
+window.runAll = async function() {
+  const userId = checkTargetUser();
+  if (!userId) return;
+
+  const btn = document.getElementById('btn-all');
+  btn.disabled = true;
+  btn.textContent = '⏳ Aggiornamento in corso...';
+
+  log(`🚀 Avvio aggiornamento coerente Fase 4 & Roadmap 2027 (r2) per ${userId}`, 'ok');
+  log('─'.repeat(50), 'info');
+  await window.seedProgram();
+  log('─'.repeat(50), 'info');
+  await window.seedDiet();
+  log('─'.repeat(50), 'info');
+  await window.seedRoadmap();
+  log('─'.repeat(50), 'info');
+  await window.seedSettings();
+  log('─'.repeat(50), 'info');
+  log('🔍 Verifica finale post-aggiornamento:', 'info');
+  await window.inspectCurrent();
+  log('🎉 AGGIORNAMENTO COMPLETATO CON SUCCESSO!', 'ok');
+
+  btn.textContent = '✅ Completato!';
+};
+
+// Boot
+(async function() {
+  await requireAuth();
+  const uid = getUserId();
+  const banner = document.getElementById('user-banner');
+  if (uid === TARGET_EMAIL) {
+    banner.style.color = 'var(--green)';
+    banner.textContent = `🔐 Autenticato come ${uid} ✓ (utente corretto)`;
+    log(`🔐 Pronto per aggiornare ${uid}.`, 'ok');
+  } else if (uid) {
+    banner.style.color = '#ffc300';
+    banner.textContent = `⚠️ Autenticato come ${uid} (atteso: ${TARGET_EMAIL})`;
+    log(`⚠️ Attenzione: sei loggato come ${uid}, non come ${TARGET_EMAIL}.`, 'warn');
+  }
+})();
+</script>
+</body>
+</html>

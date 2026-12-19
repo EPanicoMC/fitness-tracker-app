@@ -19,18 +19,18 @@ async function buildUserContext() {
 
     const [settingsSnap, checkSnap, logSnap, progSnap, dietSnap] = await Promise.all([
       getDoc(doc(db, 'users', uid, 'settings', 'app')).catch(() => null),
-      getDocs(query(collection(db, 'users', uid, 'body_checks'), orderBy('date', 'desc'), limit(1))).catch(() => null),
+      getDocs(query(collection(db, 'users', uid, 'checks'), orderBy('date', 'desc'), limit(1))).catch(() => null),
       getDocs(query(collection(db, 'users', uid, 'daily_logs'), orderBy('date', 'desc'), limit(7))).catch(() => null),
-      getDocs(query(collection(db, 'users', uid, 'programs'), limit(1))).catch(() => null),
-      getDocs(query(collection(db, 'users', uid, 'diet_plans'), limit(1))).catch(() => null),
+      getDocs(collection(db, 'users', uid, 'programs')).catch(() => null),
+      getDocs(collection(db, 'users', uid, 'diet_plans')).catch(() => null),
     ]);
 
     const settings = settingsSnap?.data() || {};
     const profile = settings.profile || {};
     const latestCheck = checkSnap?.docs?.[0]?.data() || null;
     const recentLogs = logSnap?.docs?.map(d => d.data()) || [];
-    const activeProgram = progSnap?.docs?.[0]?.data() || null;
-    const activeDiet = dietSnap?.docs?.[0]?.data() || null;
+    const activeProgram = progSnap?.docs?.find(d => d.data()?.active)?.data() || progSnap?.docs?.[0]?.data() || null;
+    const activeDiet = dietSnap?.docs?.find(d => d.data()?.active)?.data() || dietSnap?.docs?.[0]?.data() || null;
 
     let ctx = `=== PROFILO ATLETA ===\n`;
     ctx += `Nome: ${profile.name || 'Non specificato'}\n`;

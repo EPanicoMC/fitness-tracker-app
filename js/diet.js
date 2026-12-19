@@ -129,7 +129,8 @@ function renderDietPreview(d) {
             ${m.variants.map(v => {
               const vl = typeof v === 'string' ? v : v.label;
               const vd = typeof v === 'string' ? '' : v.detail;
-              return `<div style="padding:3px 0;font-size:12px">• <span style="color:var(--t1)">${vl}</span>${vd ? `<span style="color:var(--t3)"> — ${vd}</span>` : ''}</div>`;
+              const vm = (typeof v === 'object' && v.kcal != null) ? ` <span style="color:var(--green);font-weight:600">(${v.kcal} kcal · P:${v.protein}g C:${v.carbs}g G:${v.fats}g)</span>` : '';
+              return `<div style="padding:3px 0;font-size:12px">• <span style="color:var(--t1)">${vl}</span>${vd ? `<span style="color:var(--t3)"> — ${vd}</span>` : ''}${vm}</div>`;
             }).join('')}` : ''}
         </div>` : ''}
       </div>`;
@@ -439,9 +440,25 @@ window.saveDiet = async function() {
     const dayOnTotals = sumMeals(formData.day_on?.meals);
     const dayOffTotals = sumMeals(formData.day_off?.meals);
 
+    const existingDiet = editingId ? diets.find(d => d.id === editingId) : null;
+    const preservedMeta = {};
+    if (existingDiet) {
+      for (const k of [
+        'fase', 'meta', 'valori_riferimento_per_100g', 'target_giornalieri',
+        'regola_grassi', 'nota_miele', 'calendario', 'pasti_liberi',
+        'giorno_pasto_libero', 'metodo_del_piatto', 'kit_contenimento',
+        'quanto_vale', 'viaggio', 'giorno_donazione', 'alcol', 'integratori',
+        'lista_spesa_fuori_casa_settimanale', 'lista_spesa_settimanale',
+        'pasti_fuori_casa', 'protocollo_weekend_alcol', 'export_per_check'
+      ]) {
+        if (existingDiet[k] !== undefined) preservedMeta[k] = existingDiet[k];
+      }
+    }
+
     const dataToSave = {
+      ...preservedMeta,
       name:       nameVal,
-      active:     editingId ? (diets.find(d => d.id === editingId)?.active || false) : false,
+      active:     editingId ? (existingDiet?.active || false) : false,
       updated_at: new Date().toISOString(),
       day_on: {
         kcal:         dayOnTotals.kcal,
@@ -550,6 +567,56 @@ function buildDietWidgets() {
   // Stato proteine rispetto alla banda
   const protState = getStatus(con.protein, PHASE_CONFIG.protein_band.min, { tolerance: PHASE_CONFIG.protein_band.max - PHASE_CONFIG.protein_band.min });
 
+  // Guida contestuale Fase 4 (se il piano attivo ha schemi speciali / kit contenimento / viaggio / donazione)
+  let guideHtml = '';
+  if (diet.kit_contenimento || diet.giorno_pasto_libero || diet.viaggio || diet.giorno_donazione) {
+    const sections = [];
+    if (diet.regola_grassi?.regole?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🥜 ${diet.regola_grassi.titolo || 'Burro d\'arachidi e mandorle'}</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.regola_grassi.regole.map(r => `• ${r}`).join('<br>')}</div></details>`);
+    }
+    if (diet.giorno_pasto_libero) {
+      const pl = diet.giorno_pasto_libero.pranzo_libero;
+      const cl = diet.giorno_pasto_libero.cena_libera;
+      const fmtSchema = (title, s) => {
+        if (!s) return '';
+        const rows = (s.pasti || []).map(p => {
+          if (p.tipo) return `• <b>${p.pasto}</b>: ${p.tipo}`;
+          if (p.se_seduta) return `• <b>${p.pasto}</b>: ON ${p.se_seduta} · OFF Yogurt greco 250g + Whey 20g + Frutti bosco 100g (${p.se_riposo?.kcal || 274} kcal, P ${p.se_riposo?.P || 43}g)`;
+          if (p.opzioni) return `• <b>${p.pasto}</b>: ${p.opzioni.map(o => `(${o.id}) ${o.alimenti.map(a => `${a.nome} ${a.g ?? a.fette ?? a.n ?? ''}${a.g ? 'g' : a.fette ? ' fette' : ''}`).join(' + ')} [${o.kcal} kcal, P ${o.P}g${o.nota ? ', ' + o.nota : ''}]`).join(' · ')}`;
+          if (p.alimenti) return `• <b>${p.pasto}</b>: ${p.alimenti.map(a => `${a.nome} ${a.g || ''}g`).join(' + ')} (${p.kcal} kcal, P ${p.P}g)`;
+          return '';
+        }).join('<br>');
+        return `<div style="margin-bottom:8px"><div style="font-weight:700;color:var(--orange);margin-bottom:3px">${title} (${(s.date||[]).join(', ')})</div>${rows}<div style="color:var(--t3);margin-top:2px">Resto giornata: ${s.resto_giornata_kcal || ''}</div></div>`;
+      };
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🍽️ Giorni Pasto Libero (Pranzo / Cena)</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${fmtSchema('Pranzo libero', pl)}${fmtSchema('Cena libera', cl)}${diet.pasti_liberi?.regole ? '<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px"><b>Regole:</b><br>' + diet.pasti_liberi.regole.map(r => `• ${r}`).join('<br>') + '</div>' : ''}</div></details>`);
+    }
+    if (diet.viaggio?.regole?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🚗 Giorni Viaggio (${(diet.viaggio.date||[]).join(', ')})</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.viaggio.regole.map(r => `• ${r}`).join('<br>')}</div></details>`);
+    }
+    if (diet.giorno_donazione?.regole?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--red)">🩸 Donazione Sangue (${diet.giorno_donazione.data || '21/12'})</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.giorno_donazione.regole.map(r => `• ${r}`).join('<br>')}</div></details>`);
+    }
+    if (diet.metodo_del_piatto?.piatto?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🍽️ Metodo del Piatto (quando cucinano altri)</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.metodo_del_piatto.piatto.map(r => `• ${r}`).join('<br>')}${diet.metodo_del_piatto.fissi_anche_fuori_casa ? `<div style="margin-top:4px;color:var(--accent)">${diet.metodo_del_piatto.fissi_anche_fuori_casa}</div>` : ''}</div></details>`);
+    }
+    if (diet.kit_contenimento?.leve?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🛡️ Kit Contenimento & Quanto Vale</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.kit_contenimento.leve.map(l => `${l.ordine}. <b>${l.leva}</b> <span style="color:var(--t3)">(${l.vale_kcal})</span>`).join('<br>')}${diet.kit_contenimento.mai?.length ? `<div style="margin-top:6px;color:var(--red)"><b>MAI:</b> ${diet.kit_contenimento.mai.join(' · ')}</div>` : ''}${diet.quanto_vale?.length ? `<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px"><b>Quanto vale:</b><br>${diet.quanto_vale.map(q => `• ${q.voce}: <b>${q.kcal} kcal</b>`).join('<br>')}</div>` : ''}</div></details>`);
+    }
+    if (diet.integratori?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">💊 Integratori (${diet.integratori.length})</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.integratori.map(i => `• <b>${i.nome}</b>: ${i.dose}${i.quando ? ` (${i.quando})` : ''}${i.note ? ` — ${i.note}` : ''}`).join('<br>')}</div></details>`);
+    }
+    if (diet.lista_spesa_fuori_casa_settimanale?.length) {
+      sections.push(`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--t1)">🛒 Lista Spesa Fuori Casa (settimanale)</summary><div style="margin-top:6px;font-size:11px;color:var(--t2);line-height:1.5">${diet.lista_spesa_fuori_casa_settimanale.map(s => `• ${s.alimento}: <b>${s.quantita}</b>`).join('<br>')}</div></details>`);
+    }
+    if (sections.length) {
+      guideHtml = `
+        <div class="w-card" style="margin-top:12px">
+          <div class="w-section">📖 GUIDA ${String(diet.fase || 'FASE 4').toUpperCase()}</div>
+          ${sections.join('')}
+        </div>`;
+    }
+  }
+
   box.innerHTML = `
     <div class="w-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
@@ -564,7 +631,9 @@ function buildDietWidgets() {
       <div class="w-status">
         ${statusDot(protState)}
         <span>proteine: ${con.protein}g · banda ${PHASE_CONFIG.protein_band.min}–${PHASE_CONFIG.protein_band.max}g</span>
-    </div>`;
+      </div>
+    </div>
+    ${guideHtml}`;
 }
 
 

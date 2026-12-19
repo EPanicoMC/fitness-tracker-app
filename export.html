@@ -406,37 +406,46 @@ function getTargetKcal(isTrainingDay) {
 }
 
 /**
- * Normalizza il codice reale della seduta (L1, U1, L2, U2, S5)
+ * Normalizza il codice reale della seduta (FB-A, FB-B, MICRO-DELT, CORPO-LIBERO, L1, U1, L2, U2, S5)
  */
 function resolveRealSessionCode(workout, logDate = '') {
   if (!workout) return '';
+  const CODE_RE = /^(FB-A|FB-B|MICRO-DELT|CORPO-LIBERO|L1|U1|L2|U2|S5)$/i;
+  const CODE_FIND_RE = /\b(FB-A|FB-B|MICRO-DELT|CORPO-LIBERO|L1|U1|L2|U2|S5)\b/i;
+
   // 1. session_id esplicito se valido
-  if (workout.session_id && /^(L1|U1|L2|U2|S5)$/i.test(workout.session_id)) {
+  if (workout.session_id && CODE_RE.test(workout.session_id)) {
     return workout.session_id.toUpperCase();
   }
   // 2. Cerca match regex nel nome della seduta
   const nameStr = `${workout.session_name || ''} ${workout.name || ''}`;
-  const match = nameStr.match(/\b(L1|U1|L2|U2|S5)\b/i);
+  const match = nameStr.match(CODE_FIND_RE);
   if (match) return match[1].toUpperCase();
+  if (/full\s*body\s*a/i.test(nameStr)) return 'FB-A';
+  if (/full\s*body\s*b/i.test(nameStr)) return 'FB-B';
+  if (/micro[- ]?seduta|elastico/i.test(nameStr)) return 'MICRO-DELT';
+  if (/corpo libero/i.test(nameStr)) return 'CORPO-LIBERO';
 
-  // 3. Match su giorno della settimana (rotazione Fase 3 standard)
+  // 3. Match tramite activeProgram schedule (PRIMA del fallback Fase 3!)
   const dayKey = (workout.session_day || '').toLowerCase();
-  const DAY_TO_CODE = {
-    martedi: 'L1', tuesday: 'L1',
-    mercoledi: 'U1', wednesday: 'U1',
-    venerdi: 'L2', friday: 'L2',
-    sabato: 'U2', saturday: 'U2',
-    domenica: 'S5', sunday: 'S5'
-  };
-  if (DAY_TO_CODE[dayKey]) return DAY_TO_CODE[dayKey];
-
-  // 4. Match tramite activeProgram schedule
   if (activeProgram?.schedule?.[dayKey]) {
     const s = activeProgram.schedule[dayKey];
-    if (s.session_id && /^(L1|U1|L2|U2|S5)$/i.test(s.session_id)) return s.session_id.toUpperCase();
-    if (s.id && /^(L1|U1|L2|U2|S5)$/i.test(s.id)) return s.id.toUpperCase();
-    const sm = (s.name || '').match(/\b(L1|U1|L2|U2|S5)\b/i);
+    if (s.session_id && CODE_RE.test(s.session_id)) return s.session_id.toUpperCase();
+    if (s.id && CODE_RE.test(s.id)) return s.id.toUpperCase();
+    const sm = (s.name || '').match(CODE_FIND_RE);
     if (sm) return sm[1].toUpperCase();
+  }
+
+  // 4. Fallback rotazione Fase 3 (per log storici prima del 18/12/2026)
+  if (!logDate || logDate < '2026-12-18') {
+    const DAY_TO_CODE = {
+      martedi: 'L1', tuesday: 'L1',
+      mercoledi: 'U1', wednesday: 'U1',
+      venerdi: 'L2', friday: 'L2',
+      sabato: 'U2', saturday: 'U2',
+      domenica: 'S5', sunday: 'S5'
+    };
+    if (DAY_TO_CODE[dayKey]) return DAY_TO_CODE[dayKey];
   }
 
   // Fallback
@@ -447,14 +456,14 @@ function resolveRealSessionCode(workout, logDate = '') {
  * Verifica se un giorno è un giorno evento dichiarato in anticipo
  */
 function isEventDay(dateStr, log) {
-  if (log?.is_event || log?.is_event_day || log?.anomalous_day) return true;
-  if (calendarEvents.some(e => (e.data === dateStr || e.date === dateStr) && e.tipo !== 'fase')) return true;
+  if (log?.is_event || log?.is_event_day || log?.anomalous_day || log?.pasto_libero) return true;
+  if (calendarEvents.some(e => e.active !== false && (e.data === dateStr || e.date === dateStr) && e.tipo !== 'fase')) return true;
   return false;
 }
 
 /**
  * Verifica se un giorno è "in piano":
- * delta kcal tra -200 e +100 E proteine >= 170g
+ * delta kcal tra -200 e +100 E proteine >= soglia minima della fase (150g Fase 4, 170g Fase 3)
  */
 function isGiornoInPiano(log) {
   const isTraining = !!log.is_training_day;
@@ -462,7 +471,8 @@ function isGiornoInPiano(log) {
   const kcal = log.nutrition?.totals?.kcal || 0;
   const protein = log.nutrition?.totals?.protein || 0;
   const delta = kcal - target;
-  return delta >= -200 && delta <= 100 && protein >= 170;
+  const minProt = dietPlan?.target_giornalieri?.proteine_minimo_ogni_giorno_g || 150;
+  return delta >= -200 && delta <= 100 && protein >= minProt;
 }
 
 /**
@@ -597,7 +607,7 @@ function generateDailyTSV() {
 
 function generateSessionTSV() {
   const headers = [
-    'data', 'seduta', 'nome_seduta', 'settimana_fase', 'esercizio', 'variante_usata',
+    'data', 'seduta', 'palestra', 'nome_seduta', 'settimana_fase', 'esercizio', 'variante_usata',
     'carico_ultima_serie', 'rip_ultima_serie', 'rpe_ultima_serie',
     'note_intensificazione', 'cervicale_max', 'coccige_max', 'coscia_max', 'durata_min', 'liss_min'
   ];
@@ -608,11 +618,12 @@ function generateSessionTSV() {
     const w = log.workout;
     const date = log.id;
     const settimana = calcWeekInPhase(date);
+    const palestra = w?.palestra || ((w?.notes || '').toLowerCase().includes('palestra fuori') ? 'fuori' : 'casa');
 
     // Se c'è solo cardio LISS senza esercizi pesi
     if ((!w || !w.exercises || w.exercises.length === 0) && w?.cardio?.duration_minutes) {
       rows.push([
-        date, 'LISS', 'Sessione Cardio / LISS', settimana, 'Cardio LISS', 'no',
+        date, 'LISS', palestra, 'Sessione Cardio / LISS', settimana, 'Cardio LISS', 'no',
         '', '', '', 'Cardio recovery',
         0, 0, 0, w.cardio.duration_minutes, w.cardio.duration_minutes
       ].join('\t'));
@@ -641,7 +652,7 @@ function generateSessionTSV() {
       const noteIntens = [ex.intensificazione, ex.user_note].filter(Boolean).join('; ') || (ex.notes || 'nessuna');
 
       rows.push([
-        date, sedutaCode, sedutaNome, settimana, nome, variante,
+        date, sedutaCode, palestra, sedutaNome, settimana, nome, variante,
         carico, rip, rpe, noteIntens,
         cervMax, coccigeMax, cosciaMax, durataMin, lissMin
       ].join('\t'));
@@ -681,7 +692,12 @@ function generateWeeklyTSV() {
   if (activeProgram?.schedule) {
     sedutePreviste = Object.values(activeProgram.schedule).filter(Boolean).length;
   }
-  const rifForza = activeProgram?.esercizi_riferimento_forza || ['Squat', 'Panca', 'Stacco', 'Trazioni', 'Leg Press'];
+  let rifForza = ['Trazioni alla sbarra', 'Hack squat', 'Pressa 45 gradi', 'Pulley basso', 'Lat machine', 'Alzate laterali', 'Panca piana', 'Spider curl'];
+  if (Array.isArray(activeProgram?.esercizi_riferimento_forza)) {
+    rifForza = activeProgram.esercizi_riferimento_forza;
+  } else if (Array.isArray(activeProgram?.esercizi_riferimento_forza?.valori_17_12_2026)) {
+    rifForza = activeProgram.esercizi_riferimento_forza.valori_17_12_2026.map(x => x.esercizio);
+  }
 
   let prevAvgWeight = null;
   const rows = [];
@@ -945,7 +961,7 @@ function renderExportCards() {
         <i class="ri-fire-line" style="color:var(--accent)"></i> 2. Tabella Per-Seduta & Carichi
       </div>
       <div class="card-desc">
-        Un record per esercizio: nome reale seduta (<b>L1, U1, L2, U2, S5</b>), carico, rip e RPE ultima serie, variante reale usata, note tecniche (myo, drop) e sintomi 0-10 (cervicale, coccige, coscia).
+        Un record per esercizio: nome reale seduta (<b>FB-A, FB-B, MICRO-DELT, CORPO-LIBERO, L1–S5</b>), palestra (casa/fuori), carico, rip e RPE ultima serie, variante reale usata, note tecniche e sintomi 0-10 (cervicale, coccige, coscia).
       </div>
       <div class="row-count">${prevSession.totalDataRows} righe esercizi/cardio</div>
       <div class="preview-wrap">

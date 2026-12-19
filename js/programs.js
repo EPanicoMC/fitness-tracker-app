@@ -81,13 +81,28 @@ function renderList() {
             const s = p.schedule[d];
             return `<div style="margin-bottom:10px">
               <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:4px">${DAYS_IT[d]} — ${s.name}</div>
-              ${(s.exercises||[]).map(ex =>
-                `<div style="font-size:13px;color:var(--t2);padding:2px 0">💪 ${ex.name} · ${ex.sets}×${ex.reps}</div>`
-              ).join('')}
+              ${(s.exercises||[]).map(ex => {
+                const isBlock = Array.isArray(ex.componenti) && ex.componenti.length > 0;
+                const ord = ex.ordine ? `<span style="color:var(--t3);font-weight:700">${ex.ordine}</span> ` : '';
+                const pair = ex.abbinato_con ? ` <span style="font-size:10px;color:var(--accent)">⇄ ${ex.abbinato_con}</span>` : '';
+                const detail = isBlock ? `${ex.durata_min ? ex.durata_min + ' min' : 'blocco'} (${ex.componenti.join(', ')})` : `${ex.sets}×${ex.reps}${ex.per_lato ? '/lato' : ''}`;
+                return `<div style="font-size:13px;color:var(--t2);padding:2px 0">💪 ${ord}${ex.name}${pair} · ${detail}</div>`;
+              }).join('')}
               ${s.cardio ? `<div style="font-size:12px;color:var(--blue);margin-top:4px">🏃 ${s.cardio.type} ${s.cardio.duration_minutes}min</div>` : ''}
             </div>`;
           }).join('')}
-          ${p.progression_rule ? `<div style="font-size:12px;color:var(--t3);margin-top:8px;font-style:italic">${p.progression_rule}</div>` : ''}
+          ${(p.extra_sessions||[]).length ? `
+            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)">
+              <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1px;margin-bottom:6px">SESSIONI OPZIONALI / ALTERNATIVE</div>
+              ${p.extra_sessions.map(s => `
+                <div style="margin-bottom:8px">
+                  <div style="font-size:12px;font-weight:800;color:var(--orange);margin-bottom:2px">${s.session_id || ''} — ${s.name}${s.durata_stimata_min ? ` (${s.durata_stimata_min}')` : ''}</div>
+                  ${s.quando ? `<div style="font-size:11px;color:var(--t3);margin-bottom:4px">${s.quando}</div>` : ''}
+                  ${(s.exercises||[]).map(ex => `<div style="font-size:12px;color:var(--t2);padding:1px 0">• ${ex.name} · ${ex.sets}×${ex.reps}${ex.per_lato ? '/lato' : ''}</div>`).join('')}
+                </div>
+              `).join('')}
+            </div>` : ''}
+          ${p.progression_rule ? `<div style="font-size:12px;color:var(--t3);margin-top:8px;font-style:italic;white-space:pre-line">${p.progression_rule}</div>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -442,12 +457,37 @@ async function buildProgWidgets() {
       const map = {
         'Trazioni alla sbarra': 'Trazioni',
         'Row machine appoggio pettorale': 'Row machine',
+        'Pulley basso barra lunga presa larga': 'Pulley lungo',
         'Hack squat': 'Hack squat',
         'Pressa 45 gradi': 'Pressa 45',
         'Lat machine presa neutra media': 'Lat machine',
+        'Lat machine barra presa neutra angolata': 'Lat machine',
+        'Alzate laterali ai cavi': 'Alzate cavi',
+        'Panca piana manubri': 'Panca manubri',
+        'Spider curl': 'Spider curl',
       };
       return map[n] || n.split(' ').slice(0, 2).join(' ');
     };
+
+    // Modalità transizione (Fase 4): mostra i riferimenti del 17/12/2026 (palestra di casa)
+    if (PHASE_CONFIG.mode === 'transition' && PHASE_CONFIG.reference_values_17_12) {
+      const rows = Object.entries(PHASE_CONFIG.reference_values_17_12).map(([name, val]) => `
+        <div class="w-row">
+          <span style="font-size:12px;color:var(--t2)">${shortName(name)}</span>
+          <span class="w-val">${val}</span>
+        </div>`).join('');
+      box.innerHTML = `
+        <div style="font-size:11px;color:var(--t2);padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border)">${blockInfo}</div>
+        <div class="w-card">
+          <div class="w-section">RIFERIMENTI FORZA · 17/12/2026 (CASA)</div>
+          <div class="w-status" style="margin-top:0;margin-bottom:12px">
+            ${statusDot('warn')}
+            <span>palestra fuori casa: carichi esclusi dalla progressione (riparte il 04/01)</span>
+          </div>
+          ${rows}
+        </div>`;
+      return;
+    }
 
     // Pre-baseline: mostra valori grezzi
     if (isPreBaseline) {
@@ -526,18 +566,17 @@ async function buildNextSession() {
       return;
     }
 
-    // Trova prossimo giorno schedulato
+    // Trova prossimo giorno schedulato (usando DAY_ORDER inglese coerente con schedule)
     const today = new Date();
-    const dow = ['dom','lun','mar','mer','gio','ven','sab'][today.getDay()];
+    const dow = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][today.getDay()];
     let nextDay = dow;
     let nextSession = activeP.schedule[dow];
 
     // Se oggi non è schedulato, cerca nei prossimi 7 giorni
     if (!nextSession) {
-      const dayOrder = ['lun','mar','mer','gio','ven','sab','dom'];
-      const todayIdx = dayOrder.indexOf(dow);
+      const todayIdx = DAY_ORDER.indexOf(dow);
       for (let i = 1; i <= 7; i++) {
-        const checkDay = dayOrder[(todayIdx + i) % 7];
+        const checkDay = DAY_ORDER[(todayIdx + i) % 7];
         if (activeP.schedule[checkDay]) {
           nextDay = checkDay;
           nextSession = activeP.schedule[checkDay];
@@ -579,21 +618,28 @@ async function buildNextSession() {
     const weekNum = getCurrentPhaseWeek(todayStr);
     const block = getCurrentBlock(weekNum);
 
-    // Niente incrementi nelle settimane 1-2 e 7
-    const noIncrements = weekNum <= 2 || weekNum === 7;
+    // Niente incrementi in transizione / palestra fuori casa (o settimane scarico)
+    const isNoProgression = PHASE_CONFIG.no_progression || activeP.palestra_default === 'fuori';
+    const noIncrements = isNoProgression || weekNum <= 2 || weekNum === 7;
 
     const exRows = nextSession.exercises.map(ex => {
+      const isBlock = Array.isArray(ex.componenti) && ex.componenti.length > 0;
       const last = lastData[ex.name];
-      let decision = 'nessun dato precedente';
+      let decision = isBlock
+        ? (ex.componenti.join(' · '))
+        : (isNoProgression
+          ? `palestra fuori: scegli carico per ${ex.reps} rip @ RPE ${ex.rpe_target || 8}`
+          : 'nessun dato precedente');
 
-      if (last) {
-        const repsRange = ex.reps.includes('-')
-          ? ex.reps.split('-').map(r => parseInt(r.trim()))
-          : [parseInt(ex.reps), parseInt(ex.reps)];
+      if (!isBlock && last && !isNoProgression) {
+        const repsStr = String(ex.reps || '8');
+        const repsRange = repsStr.includes('-')
+          ? repsStr.split('-').map(r => parseInt(r.trim()))
+          : [parseInt(repsStr), parseInt(repsStr)];
         const [minR, maxR] = repsRange;
 
         if (noIncrements) {
-          decision = 'nessun incremento (settimana 1-2 o 7)';
+          decision = 'nessun incremento (settimana di adattamento/scarico)';
         } else if (last.reps >= maxR) {
           decision = `+incremento, riparti da ${minR}`;
         } else if (last.reps >= minR) {
@@ -603,11 +649,14 @@ async function buildNextSession() {
         }
       }
 
+      const ordLabel = ex.ordine ? `${ex.ordine} · ` : '';
+      const pairTag = ex.abbinato_con ? ` <span style="color:var(--accent);font-size:10px">⇄ ${ex.abbinato_con}</span>` : '';
+
       return `
         <div style="padding:8px 0;border-top:1px solid var(--border)">
           <div class="w-row">
-            <span style="font-size:12px;color:var(--t1);font-weight:600">${ex.name}</span>
-            <span class="w-val">${last ? `${last.weight}kg × ${last.reps}` : '—'}</span>
+            <span style="font-size:12px;color:var(--t1);font-weight:600">${ordLabel}${ex.name}${pairTag}</span>
+            <span class="w-val">${isBlock ? `${ex.durata_min || 4} min` : (last ? `${last.weight}kg × ${last.reps}` : `${ex.sets}×${ex.reps}`)}</span>
           </div>
           <div style="font-size:11px;color:var(--t3);margin-top:2px">${decision}</div>
         </div>`;

@@ -1,0 +1,228 @@
+{
+  "meta": {
+    "atleta": "Enrico",
+    "versione": "2026-12-17-r2",
+    "aggiornamento": "17/12/2026 (r2): percorso scelto da Enrico. Costruzione pulita a surplus minimo (04/01-14/03), definizione (15/03-13/06), ricarica (14-27/06), traguardo domenica 27/06/2027, nuova costruzione da luglio. Vincoli dichiarati: niente grasso visibile in piu', niente pancia, fisico aesthetics e non da palestrato. Sostituisce la r1 della mattina (definizione gennaio-marzo, mantenimento aprile-giugno).",
+    "prevale_su": "roadmap_2027.json r1 e fasi, date e cruscotto delle roadmap precedenti",
+    "unita": {"peso": "kg, media 7 giorni con almeno 5 pesate", "vita": "cm, all'ombelico, rilassata, mediana di 3 misure, domenica mattina a digiuno", "grasso": "% stimata da foto, margine +/-3 punti"},
+    "principio": "Si cambia fase per condizione (cancello), non per data. Le decisioni si prendono sui trend, mai sul dato singolo."
+  },
+  "obiettivo": {
+    "finale": "Fisico aesthetics: asciutto, proporzionato, addome visibile a riposo, V marcata (deltoidi laterali e dorsale larghi, vita stretta), centro schiena leggibile. Non un fisico da palestrato.",
+    "riferimento_numerico_lungo_termine": "Circa 75-76 kg al 10-12% di grasso, massa magra ~67-68 kg (FFMI ~22), orizzonte 2029-2030.",
+    "traguardo_intermedio": {"data": "2027-06-27", "peso": "72-72,8", "vita": "79,5-80,5", "grasso": "12-13%", "rispetto_al_17_12_2026": "circa -3 kg di grasso, +0,5-1 kg di massa magra, vita -2/-3 cm, bilancia -1,5/-2 kg"},
+    "cosa_si_evita": [
+      "Pancia: il grasso in costruzione e' limitato da ritmo massimo e tetto vita; l'anteroversione del bacino si corregge ogni giorno",
+      "Effetto palestrato: surplus piccoli, grasso mai oltre ~17%, FFMI obiettivo ~22 e non 24+, nessun lavoro diretto sul trapezio alto, petto a mantenimento con enfasi sulla parte alta, nessun carico sugli obliqui",
+      "Effetto scheletrico: nessun deficit lungo senza blocchi di costruzione; carichi in crescita in ogni fase tranne la definizione, dove si mantengono"
+    ]
+  },
+  "punto_di_partenza": {
+    "data": "2026-12-17",
+    "peso_medio": 74.07,
+    "nota_peso": "media 14, 16 e 17/12 (3 pesate); trend 74,2-74,4",
+    "vita": 82.5,
+    "grasso_stimato": "~16% (13-19)",
+    "massa_grassa_kg": 11.9,
+    "massa_magra_kg": 62.2,
+    "ffmi": 20.3,
+    "tdee_tarato_kcal": 2460,
+    "esito_fase_3": "intermedio alto",
+    "forza_riferimento": {"trazioni": "+10 kg x 8", "hack_squat": "70 x 12", "pressa_45": "190 x 12", "pulley_barra_lunga": "54 x 12", "lat_machine_barra_angolata": "66 x 12", "alzate_laterali_cavi": "6 x 15", "panca_manubri": "32,5 x 10", "spider_curl": "14 x 14"}
+  },
+  "regole_di_misura": {
+    "peso": "Ogni mattina, a digiuno, dopo il bagno, prima di bere, bilancia di casa. La settimana vale con almeno 5 pesate.",
+    "vita": "Domenica mattina a digiuno, all'ombelico, addome rilassato dopo un'espirazione normale, nastro parallelo al pavimento. 3 misure, si registra la mediana.",
+    "misure_complete": "Collo, torace, spalle, vita, fianchi, braccio destro contratto, coscia destra. Solo ai check completi. Variazioni di +/-1 cm su braccio, coscia, torace e spalle non si interpretano.",
+    "foto": "5 scatti a protocollo ogni 2 settimane (frontale rilassato, laterale sinistro, posteriore rilassato, doppio bicipite frontale, doppio bicipite dorsale): luce del soffitto, treppiede a 110 cm, distanza 2,5 m, stesso indumento, sguardo avanti, file originali.",
+    "forza": "Ultima serie degli esercizi di riferimento, solo nella palestra di casa.",
+    "sintomi_e_sonno": "Cervicale, coccige e coscia sinistra 0-10 dopo ogni seduta; ore di sonno per notte."
+  },
+  "fasi": [
+    {
+      "id": "F3", "nome": "Cut", "dal": "2026-09-14", "al": "2026-12-17", "stato": "chiusa",
+      "esito": "Intermedio alto: peso 74,07 (soglia 74,0), vita 82,5 (soglia 83), forza in crescita. Ritmo reale -0,3 kg/sett. Circa -3 kg di grasso dal 05/10."
+    },
+    {
+      "id": "F4", "nome": "Transizione (feste)", "dal": "2026-12-17", "al": "2027-01-03", "settimane": 2.5, "stato": "in corso",
+      "obiettivo": "Attraversare le feste a mantenimento: grasso guadagnato entro +0,5/0,8 kg, forza invariata.",
+      "parametri": {"kcal": "ON 2.404 / OFF 2.186, pasti liberi non contati", "proteine_min_g": 150, "sedute": "2-3 full body a settimana (FB-A, FB-B), palestra fuori casa", "passi_min": 10000, "pesate": "nessuna fino al 03/01"},
+      "file": ["scheda_fase4.json r2", "dieta_fase4.json r2"],
+      "cancello_uscita": "Nessuno: la Fase 5 parte il 04/01 con una settimana di rientro che fa da taratura.",
+      "cosa_aspettarsi_a_fine_fase": {
+        "bilancia_04_01": "+1,5/+3 kg rispetto al 17/12 (acqua, sale, glicogeno): non si commenta",
+        "media_04_10_01": "74,6-75,0",
+        "vita_10_01": "82,5-83,5",
+        "grasso_vero": "+0,5/0,8 kg con il kit di contenimento",
+        "forza_settimana_rientro": "entro -5% dei riferimenti del 17/12 (2,5 settimane di carico ridotto e donazione)",
+        "foto": "Come il 17/12 o un po' piu' lisce per l'acqua"
+      }
+    },
+    {
+      "id": "F5", "nome": "Costruzione pulita", "dal": "2027-01-04", "al": "2027-03-14", "settimane": 10,
+      "obiettivo": "Aggiungere muscolo su deltoidi, dorso, gambe e braccia con il minimo grasso possibile: +1 kg circa sulla bilancia in 9 settimane di surplus, vita entro 84.",
+      "struttura": [
+        {"settimane": "04/01-10/01", "cosa": "Rientro: kcal ON 2.400 / OFF 2.200, carichi del 17/12 a RPE 7, pesata ogni mattina, baseline domenica 10/01"},
+        {"settimane": "11/01-07/02", "cosa": "Blocco 1: surplus minimo, doppia progressione"},
+        {"settimane": "08/02-14/02", "cosa": "Scarico: volume -40%, RPE 7, kcal invariate"},
+        {"settimane": "15/02-14/03", "cosa": "Blocco 2: rotazione di alcuni esercizi, gli esercizi di riferimento restano"}
+      ],
+      "parametri": {
+        "kcal": "ON ~2.750 / OFF ~2.350 (media ~2.580 con 4 sedute, circa +120 sul TDEE): confermate o corrette al check del 10/01",
+        "proteine_g": "180-190",
+        "grassi_g": "65-75",
+        "carboidrati": "il resto, concentrati su post-workout e pranzo dei giorni ON",
+        "giorno_evento": "1 a settimana, dichiarato prima, tetto 3.000 kcal",
+        "ritmo_obiettivo": "+0,1/+0,15 kg a settimana (media su 2 settimane)",
+        "sedute": "4 a settimana, Upper/Lower a rotazione L1, U1, L2, U2; quinta seduta solo per condizione",
+        "priorita_allenamento": ["deltoide laterale (mai meno di 18 serie/sett.)", "dorso 50/50: ampiezza con dorsale basso e centro schiena", "gambe: quadricipiti e femorali in crescita", "tricipiti in allungamento", "petto a mantenimento con parte alta"],
+        "passi": "media 11.000, mai sotto 9.000",
+        "cardio": "nessun LISS obbligatorio"
+      },
+      "file_in_arrivo": "scheda_fase5.json e dieta_fase5.json entro sabato 02/01/2027",
+      "regole_anti_grasso": [
+        "Vita >= 84,0 per 2 domeniche consecutive: mantenimento (ON ~2.600 / OFF ~2.200) fino al check completo successivo. Regola automatica, la applica l'app.",
+        "Ritmo > +0,2 kg/sett su 2 check completi consecutivi: -150 kcal al giorno dai carboidrati.",
+        "Ritmo < +0,05 kg/sett per 2 settimane con aderenza >= 90%: +100 kcal al giorno.",
+        "Profilo laterale: se l'addome basso e' peggiorato rispetto al 10/01 (stesso protocollo) si applica la prima regola anche con la vita sotto 84.",
+        "Nessun aumento di kcal con aderenza sotto il 90%."
+      ],
+      "cancello_uscita": {
+        "data_lettura": "2027-03-14",
+        "condizioni": ["vita <= 84,0", "forza +5% o piu' su almeno 3 riferimenti", "grasso stimato <= 17,5%"],
+        "se_aperto": "Definizione dal 15/03",
+        "se_vita_sopra_84": "Definizione dal 15/03 comunque (si anticipa la parte di grasso)",
+        "se_forza_sotto": "Definizione dal 15/03; nella scheda si rivedono volume e sonno"
+      },
+      "cosa_aspettarsi_a_fine_fase": {
+        "peso_medio": "75,5-76,0",
+        "vita": "83,5-84,0",
+        "grasso": "~17% (14-20)",
+        "massa_magra": "+0,6-0,7 kg, di cui muscolo +0,4-0,5",
+        "forza": "+5/10% sui riferimenti del 17/12 (esempi: trazioni +12,5/15 kg x 8, hack 80 x 12, pressa 210 x 12, lat machine 72 x 12)",
+        "foto": "Spalle, dorso e braccia piu' pieni. Addome un po' meno inciso del 17/12: e' il prezzo della fase, tenuto basso dal tetto vita. Nessuna pancia nel profilo laterale."
+      }
+    },
+    {
+      "id": "F6", "nome": "Definizione", "dal": "2027-03-15", "al": "2027-06-13", "settimane": 13,
+      "obiettivo": "Portare il grasso al 12-13% tenendo il muscolo della costruzione: -4,5 kg circa in 12 settimane di deficit.",
+      "struttura": [
+        {"settimane": "15/03-25/04", "cosa": "Blocco 1: deficit, carichi mantenuti. Pasqua 28/03 e Pasquetta 29/03 con le regole del pasto libero"},
+        {"settimane": "26/04-02/05", "cosa": "Diet break e scarico: kcal a mantenimento, volume -40%"},
+        {"settimane": "03/05-13/06", "cosa": "Blocco 2: deficit. 02/06 con le regole del pasto libero"}
+      ],
+      "parametri": {
+        "kcal": "ON ~2.250 / OFF ~1.950 (media ~2.130, circa -420 sul TDEE): si fissano al cancello del 14/03 con il TDEE ricalcolato",
+        "proteine_g": "190-200",
+        "grassi_g_min": 55,
+        "carboidrati": "il resto, concentrati intorno alla seduta",
+        "giorno_evento": "1 a settimana, dichiarato prima, tetto 2.800 kcal",
+        "ritmo_obiettivo": "-0,35/-0,4 kg a settimana (circa 0,5% del peso)",
+        "sedute": "4 a settimana, stesso split; volume invariato finche' la forza tiene",
+        "passi": "media 12.000, mai sotto 9.000",
+        "sequenza_leve": "comportamento, poi passi, poi kcal; le kcal si toccano solo con aderenza >= 90%"
+      },
+      "regole_di_aggiustamento": [
+        "Stallo di 14 giorni (media peso e vita ferme) con aderenza >= 90%: +2.000 passi al giorno; se lo stallo continua altri 7 giorni, -5/10% delle kcal.",
+        "Perdita > 0,6 kg/sett per 2 settimane: +100/150 kcal.",
+        "Forza in calo oltre il 5% su 2 riferimenti per 2 check: +100 kcal di carboidrati intorno alla seduta e verifica del sonno.",
+        "Aderenza < 70% su 14 giorni: 2 settimane a mantenimento, poi si rivaluta."
+      ],
+      "cancello_uscita": {
+        "data_lettura": "2027-06-13",
+        "condizioni": ["vita <= 80,5 per 2 domeniche consecutive", "addominali alti visibili a riposo nella foto frontale a protocollo", "forza entro -5% rispetto al 14/03"],
+        "se_aperto": "Ricarica dal 14/06",
+        "se_chiuso": "Ricarica dal 14/06 comunque: il traguardo del 27/06 non si sposta. La parte mancante si recupera con un mini-cut a settembre, prima della costruzione 2"
+      },
+      "cosa_aspettarsi_a_fine_fase": {
+        "peso_medio": "71,2-71,8",
+        "vita": "79,5-80,5",
+        "grasso": "12-13% (9-16)",
+        "massa_magra": "stabile rispetto al 14/03 (-0,3/0,5 kg tra acqua e glicogeno)",
+        "forza": "entro -5% rispetto al 14/03",
+        "foto": "Addominali alti visibili a riposo, linea alba incisa, obliqui puliti, maniglie quasi assenti, deltoidi separati dal braccio, V piu' netta del 17/12",
+        "rischio": "Con l'aderenza del cut (-0,3 kg/sett) si arriva al 13/06 a ~72,3 kg e 13-13,5%: l'addome si vede in luce buona ma non a riposo ovunque."
+      }
+    },
+    {
+      "id": "F7", "nome": "Ricarica e traguardo", "dal": "2027-06-14", "al": "2027-06-27", "settimane": 2,
+      "obiettivo": "Riportare glicogeno e pienezza senza grasso: aspetto piu' pieno a parita' di vita.",
+      "parametri": {"kcal": "mantenimento tarato al 13/06 (circa ON 2.650 / OFF 2.250)", "proteine_g": "180-190", "sedute": "4 a settimana, volume pieno"},
+      "cosa_aspettarsi_a_fine_fase": {
+        "peso_medio": "72-72,8 (+0,7/1 kg di glicogeno e acqua)",
+        "vita": "invariata (+/-0,5)",
+        "grasso": "12-13%",
+        "foto": "Come al 13/06 ma piu' pieno. Confronto ufficiale con il 17/12/2026."
+      }
+    },
+    {
+      "id": "F8", "nome": "Costruzione 2", "dal": "2027-07-05", "al": "2028-02 (indicativo)", "settimane": "circa 30",
+      "obiettivo": "Il blocco che costruisce davvero: +4/5 kg sulla bilancia, di cui circa meta' muscolo.",
+      "parametri": {"kcal": "surplus +150/250", "ritmo": "+0,1/+0,2 kg/sett", "tetto_vita": "vita del 27/06 + 3 cm", "grasso_massimo": "~16%", "esercizi_esclusi": "Panca inclinata con bilanciere, military, back squat e stacco da terra solo con via libera scritto del fisioterapista"},
+      "nota": "Parametri e date si fissano al traguardo del 27/06 (ferie estive comprese)."
+    }
+  ],
+  "lungo_termine": [
+    {"periodo": "luglio 2027 - febbraio 2028", "fase": "Costruzione 2", "atteso": "~76-77 kg a 15-16%"},
+    {"periodo": "marzo - maggio 2028", "fase": "Definizione 2 (8-10 settimane)", "atteso": "~73,5-74,5 kg a 11-12%, massa magra ~65"},
+    {"periodo": "2028-2030", "fase": "Altri 1-2 cicli costruzione e definizione", "atteso": "~75-76 kg a 10-12%, massa magra ~67-68 (FFMI ~22): il fisico di riferimento"},
+    {"nota": "Ritmo realistico di massa magra per un intermedio con 5-7 ore di sonno: circa 2 kg l'anno. Il fisico da palestrato non arriva per sbaglio: richiede anni di surplus grandi. Quello che si controlla e' la proporzione."}
+  ],
+  "mappa_check": {
+    "legenda": {
+      "micro": "Domenica. Lo calcola l'app: peso medio della settimana (>= 5 pesate), vita, aderenza, passi, sedute, confronto con l'atteso. Applica da sola solo la regola automatica del tetto vita.",
+      "completo": "Domenica a digiuno, prima di qualsiasi seduta: micro + 5 foto + misure complete + forza (ultima serie dei riferimenti) + sonno e sintomi. Check con il coach in chat la domenica o il lunedi'.",
+      "cancello": "Check completo con decisione di passaggio di fase."
+    },
+    "nota_atteso": "I valori attesi della Fase 5 partono da una baseline di 74,8 al 10/01; se la baseline e' diversa si spostano della stessa differenza. Quelli della Fase 6 partono da 75,9 al 14/03. In linea = entro +/-0,3 kg dall'atteso o ritmo nel range della fase.",
+    "check": [
+      {"data": "2027-01-10", "tipo": "cancello", "fase": "F5", "settimana": 1, "nome": "Rientro e baseline della costruzione", "atteso": {"peso": "<= 75,0 (centrale 74,8)", "vita": "<= 83,5", "forza": "entro -5% del 17/12"}, "portare": "pesate 04-10/01, vita, 5 foto, misure complete, carichi della settimana, riepilogo delle feste (sedute, pasti liberi, drink), referti della donazione se pronti", "decisione": "Dentro: surplus dall'11/01. Peso sopra 75,0 o vita sopra 83,5: un'altra settimana a kcal di rientro, surplus dal 18/01."},
+      {"data": "2027-01-17", "tipo": "micro", "fase": "F5", "settimana": 2, "atteso": {"peso": "~74,9", "vita": "<= 83,5"}},
+      {"data": "2027-01-24", "tipo": "completo", "fase": "F5", "settimana": 3, "atteso": {"peso": "~75,0", "vita": "<= 83,5", "ritmo": "+0,1/+0,15 kg/sett dal 10/01", "forza": "riferimenti del 17/12 raggiunti o superati"}},
+      {"data": "2027-01-31", "tipo": "micro", "fase": "F5", "settimana": 4, "atteso": {"peso": "~75,2", "vita": "<= 84"}},
+      {"data": "2027-02-07", "tipo": "completo", "fase": "F5", "settimana": 5, "nome": "Verifica di meta' fase", "atteso": {"peso": "~75,3", "vita": "<= 84", "forza": "+3/5% sui riferimenti", "foto": "addome basso nel profilo laterale non peggiore del 10/01"}},
+      {"data": "2027-02-14", "tipo": "micro", "fase": "F5", "settimana": 6, "nome": "Fine scarico", "atteso": {"peso": "~75,4 (stabile durante lo scarico e' normale)", "vita": "<= 84"}},
+      {"data": "2027-02-21", "tipo": "completo", "fase": "F5", "settimana": 7, "atteso": {"peso": "~75,5", "vita": "<= 84"}},
+      {"data": "2027-02-28", "tipo": "micro", "fase": "F5", "settimana": 8, "atteso": {"peso": "~75,6", "vita": "<= 84"}},
+      {"data": "2027-03-07", "tipo": "completo", "fase": "F5", "settimana": 9, "atteso": {"peso": "~75,8", "vita": "<= 84", "forza": "+5% o piu' sui riferimenti"}},
+      {"data": "2027-03-14", "tipo": "cancello", "fase": "F5", "settimana": 10, "nome": "Fine costruzione", "atteso": {"peso": "75,5-76,0", "vita": "<= 84", "grasso": "~17%", "forza": "+5/10%"}, "decisione": "Definizione dal 15/03, kcal fissate con il TDEE ricalcolato."},
+      {"data": "2027-03-21", "tipo": "micro", "fase": "F6", "settimana": 1, "atteso": {"peso": "~75,5 (la prima settimana scende di piu' per acqua e glicogeno)", "vita": "~83,5"}},
+      {"data": "2027-03-28", "tipo": "completo", "fase": "F6", "settimana": 2, "nota": "Pasqua: misure e foto al mattino, prima del pranzo", "atteso": {"peso": "~75,2", "vita": "~83"}},
+      {"data": "2027-04-04", "tipo": "micro", "fase": "F6", "settimana": 3, "atteso": {"peso": "~74,8"}},
+      {"data": "2027-04-11", "tipo": "completo", "fase": "F6", "settimana": 4, "atteso": {"peso": "<= 74,5", "vita": "~82,3", "forza": "entro -3% del 14/03"}},
+      {"data": "2027-04-18", "tipo": "micro", "fase": "F6", "settimana": 5, "atteso": {"peso": "~74,0"}},
+      {"data": "2027-04-25", "tipo": "completo", "fase": "F6", "settimana": 6, "nome": "Prima del diet break", "atteso": {"peso": "<= 73,8", "vita": "~81,7"}},
+      {"data": "2027-05-02", "tipo": "micro", "fase": "F6", "settimana": 7, "nome": "Fine diet break", "atteso": {"peso": "+0,3/0,5 rispetto al 25/04 (acqua e glicogeno, normale)"}},
+      {"data": "2027-05-09", "tipo": "completo", "fase": "F6", "settimana": 8, "atteso": {"peso": "~73,3-73,5", "vita": "~81,3"}},
+      {"data": "2027-05-16", "tipo": "micro", "fase": "F6", "settimana": 9, "atteso": {"peso": "~72,9"}},
+      {"data": "2027-05-23", "tipo": "completo", "fase": "F6", "settimana": 10, "atteso": {"peso": "<= 72,7", "vita": "~80,7", "foto": "addominali alti visibili in contrazione"}},
+      {"data": "2027-05-30", "tipo": "micro", "fase": "F6", "settimana": 11, "atteso": {"peso": "~72,2"}},
+      {"data": "2027-06-06", "tipo": "completo", "fase": "F6", "settimana": 12, "atteso": {"peso": "~71,9", "vita": "~80,3"}},
+      {"data": "2027-06-13", "tipo": "cancello", "fase": "F6", "settimana": 13, "nome": "Fine definizione", "atteso": {"peso": "71,2-71,8", "vita": "79,5-80,5", "grasso": "12-13%", "forza": "entro -5% del 14/03", "foto": "addominali alti visibili a riposo"}, "decisione": "Ricarica dal 14/06."},
+      {"data": "2027-06-20", "tipo": "micro", "fase": "F7", "settimana": 1, "atteso": {"peso": "+0,4/0,7 rispetto al 13/06", "vita": "invariata"}},
+      {"data": "2027-06-27", "tipo": "cancello", "fase": "F7", "settimana": 2, "nome": "TRAGUARDO", "atteso": {"peso": "72-72,8", "vita": "79,5-80,5", "grasso": "12-13%"}, "portare": "check completo + confronto foto con il 17/12/2026", "decisione": "Parametri e date della Costruzione 2."}
+    ]
+  },
+  "calendario_eventi": [
+    {"data": "2026-12-19", "evento": "Viaggio di andata"},
+    {"data": "2026-12-20", "evento": "Viaggio; cena leggera (donazione il giorno dopo)"},
+    {"data": "2026-12-21", "evento": "Donazione di sangue: nessuna seduta"},
+    {"data": "2026-12-24", "evento": "Pasto libero (cena)"},
+    {"data": "2026-12-25", "evento": "Pasto libero (pranzo)"},
+    {"data": "2026-12-26", "evento": "Pasto libero (pranzo)"},
+    {"data": "2026-12-31", "evento": "Pasto libero (cena)"},
+    {"data": "2027-01-01", "evento": "Pasto libero (pranzo)"},
+    {"data": "2027-01-02", "evento": "Scadenza consegna scheda_fase5.json e dieta_fase5.json"},
+    {"data": "2027-01-03", "evento": "Rientro"},
+    {"data": "2027-01-04", "evento": "Inizio Fase 5, pesata ogni mattina"},
+    {"data": "2027-02-08", "evento": "Inizio settimana di scarico"},
+    {"data": "2027-03-15", "evento": "Inizio Fase 6"},
+    {"data": "2027-03-28", "evento": "Pasqua: check al mattino, pranzo libero"},
+    {"data": "2027-03-29", "evento": "Pasquetta: pasto libero"},
+    {"data": "2027-04-26", "evento": "Inizio diet break e scarico"},
+    {"data": "2027-06-02", "evento": "Festa della Repubblica: pasto libero"},
+    {"data": "2027-06-14", "evento": "Inizio ricarica"},
+    {"data": "2027-06-27", "evento": "Traguardo"},
+    {"data": "2027-07-05", "evento": "Inizio Costruzione 2 (indicativo)"}
+  ]
+}

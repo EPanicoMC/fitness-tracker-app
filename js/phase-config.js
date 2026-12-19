@@ -1,85 +1,109 @@
-// Configurazione Fase 3 — Cut 12 settimane
+// Configurazione Fase 4 — Transizione (feste) (17/12/2026 – 03/01/2027)
 // Tutte le soglie e i parametri di fase centralizzati qui.
 // I widget leggono da questo file — nessun valore hardcoded nei componenti.
 
 export const PHASE_CONFIG = {
-  name: 'Fase 3 - Cut',
-  start_date: '2026-09-14',
-  end_date: '2026-12-06',
-  weeks: 12,
+  name: 'Fase 4 - Transizione (feste)',
+  version: '2026-12-17-r2',
+  mode: 'transition',
+  no_weighin: true,
+  no_progression: true,
+  palestra_fuori: true,
+  start_date: '2026-12-17',
+  end_date: '2027-01-03',
+  weeks: 3,
+  weeks_exact: 2.5,
 
   // Rotazione sedute
-  rotation: ['L1', 'U1', 'L2', 'U2'],
-  max_session_minutes: 75,
-  min_gap_same_type_hours: 72,
+  rotation: ['FB-A', 'FB-B'],
+  max_session_minutes: 55,
+  min_gap_same_type_hours: 48,
 
   // Blocchi settimanali
   blocks: [
-    { weeks: [1, 2], label: 'Rientro', rpe_fond: 7, rpe_iso: 8, intensification: false,
-      note: 'Carichi fissi 85-90%. Focus tecnica, nessun aumento.' },
-    { weeks: [3], label: 'Baseline forza', rpe_fond: 8, rpe_iso: 9, intensification: true,
-      note: 'Settimana di baseline. RPE sale. Myo-reps e drop set partono.' },
-    { weeks: [4, 5, 6], label: 'Pieno', rpe_fond: 8, rpe_iso: 9, intensification: true,
-      note: 'Regola avanzamento attiva: tetto range raggiunto → +incremento.' },
-    { weeks: [7], label: 'Scarico', rpe_fond: 6, rpe_iso: 7, intensification: false,
-      note: 'SCARICO — 2 serie, RPE 6, niente intensificazione.' },
-    { weeks: [8, 9, 10, 11, 12], label: 'Pieno', rpe_fond: 8, rpe_iso: 9, intensification: true,
-      note: 'Ripresa dai pesi sett. 6. Stessa regola avanzamento.' },
+    {
+      weeks: [1, 2, 3],
+      label: 'Transizione feste',
+      rpe_fond: 8,
+      rpe_iso: 9,
+      intensification: false,
+      note: 'Palestra fuori casa: nessuna progressione automatica. Prima seduta post-donazione (22-23/12) a RPE 7, recuperi +30s, nessun cardio.'
+    }
   ],
 
-  // Baseline forza — settimana 3
-  baseline_week_start: '2026-09-28',
-  baseline_week_end: '2026-10-04',
+  // Baseline forza — 17/12/2026 (fine Fase 3, palestra di casa)
+  baseline_week_start: '2026-12-10',
+  baseline_week_end: '2026-12-17',
 
-  // 5 esercizi di riferimento
+  // 8 esercizi di riferimento (valori 17/12/2026, palestra di casa)
   reference_exercises: [
     'Trazioni alla sbarra',
-    'Row machine appoggio pettorale',
     'Hack squat',
     'Pressa 45 gradi',
-    'Lat machine presa neutra media',
+    'Pulley basso barra lunga presa larga',
+    'Lat machine barra presa neutra angolata',
+    'Alzate laterali ai cavi',
+    'Panca piana manubri',
+    'Spider curl',
   ],
 
-  // Corridoio peso
+  reference_values_17_12: {
+    'Trazioni alla sbarra': '+10 kg × 8',
+    'Hack squat': '70 kg × 12',
+    'Pressa 45 gradi': '190 kg × 12',
+    'Pulley basso barra lunga presa larga': '54 kg × 12',
+    'Lat machine barra presa neutra angolata': '66 kg × 12',
+    'Alzate laterali ai cavi': '6 kg × 15',
+    'Panca piana manubri': '32,5 kg × 10',
+    'Spider curl': '14 kg × 14',
+  },
+
+  // Peso (transizione: nessuna pesata 18/12-03/01, ripresa 04/01, baseline 10/01)
   weight: {
-    baseline_date: '2026-09-21',
-    target_min: 68.5,
-    target_max: 69.5,
-    drop_min_per_week: 0.5,
-    drop_max_per_week: 0.8,
+    baseline_date: '2026-12-17',
+    start_avg: 74.07,
+    target_min: 74.6,
+    target_max: 75.0,
+    drop_min_per_week: 0,
+    drop_max_per_week: 0,
     corridor_band: 0.5,
+    no_weighin_from: '2026-12-18',
+    no_weighin_to: '2027-01-03',
+    resume_weighin_date: '2027-01-04',
+    ignore_scale_until: '2027-01-10',
   },
 
   // Vita
   waist: {
-    start: 93.0,
-    target: 85.0,
+    start: 82.5,
+    target: 83.5,
   },
 
-  // Target calorici e macro
+  // Target calorici e macro (TDEE tarato 2.460 kcal)
+  tdee_kcal: 2460,
   kcal: {
-    training: 2140,
-    rest: 1800,
-    weekly_avg: 1995,
+    training: 2404,
+    rest: 2186,
+    weekly_avg: 2265,
     tolerance: 100,
   },
   macro: {
-    training: { protein: 189, carbs: 219, fats: 53, saturatedFat: 18 },
-    rest: { protein: 173, carbs: 139, fats: 58, saturatedFat: 20 },
-    avg: { protein: 182, carbs: 185, fats: 55, saturatedFat: 19 },
+    training: { protein: 205, carbs: 273, fats: 56, saturatedFat: 20 },
+    rest: { protein: 200, carbs: 195, fats: 70, saturatedFat: 20 },
+    avg: { protein: 202, carbs: 223, fats: 65, saturatedFat: 20 },
   },
-  protein_band: { min: 170, max: 195 },
-  saturatedFatMax: 20, // WHO recommendation: <10% total energy (~20g for 1800-2100 kcal)
+  protein_band: { min: 150, max: 215 },
+  saturatedFatMax: 20, // WHO recommendation: <10% total energy
 
   // Soglie giornaliere
-  steps_daily: 11000,
+  steps_daily: 10000,
   sleep: { warning: 5.5, critical: 5.0 },
   symptoms: { session_stop: 3, rest_critical: 5 },
 
-  // Cancello fine fase
+  // Cancello rientro Fase 5 (baseline 10/01/2027)
   gate: {
-    date: '2026-12-07',
-    waist_target: 85.0,
+    date: '2027-01-10',
+    waist_target: 83.5,
     force_max_drop_pct: -5,
   },
 
@@ -93,67 +117,51 @@ export const PHASE_CONFIG = {
     adherence_critical_pct: 70,
   },
 
-  // 7 regole armate
+  // Regole Fase 4 — Transizione
   rules: [
     {
-      id: 'stallo',
-      label: 'Stallo',
-      condition: 'media 7gg varia < 0.2 kg e vita invariata, aderenza >= 90%',
-      window_days: 14,
-      consequence: 'passi da 11.000 a 12.000',
-      params: { weight_delta_max: 0.2, adherence_min: 0.9 },
+      id: 'proteine_minime',
+      label: 'Proteine minime',
+      condition: 'proteine < 150 g/giorno (anche nei giorni con pasto libero)',
+      window_days: 1,
+      consequence: 'aggiungere pre-load whey 30g o yogurt greco 200g',
+      params: { min_protein_g: 150 },
     },
     {
-      id: 'stallo_bassa_aderenza',
-      label: 'Stallo bassa aderenza',
-      condition: 'come sopra ma aderenza < 90%',
-      window_days: 14,
-      consequence: 'calorie invariate, si rivede la struttura',
-      params: { weight_delta_max: 0.2, adherence_max: 0.9 },
+      id: 'passi_minimi',
+      label: 'Passi giornalieri',
+      condition: 'passi < 10.000 (6.000 nei giorni di viaggio)',
+      window_days: 1,
+      consequence: 'camminata 30-45 min dopo pasto libero o al mattino',
+      params: { steps_min: 10000, travel_steps_min: 6000 },
     },
     {
-      id: 'calo_rapido',
-      label: 'Calo rapido',
-      condition: '-0.9 kg/sett, escluse sett 1-2',
-      window_weeks: 2,
-      consequence: '+100 kcal di carboidrati nei giorni di allenamento',
-      params: { threshold_per_week: -0.9, excluded_weeks: [1, 2] },
-    },
-    {
-      id: 'perdita_forza',
-      label: 'Perdita di forza',
-      condition: 'e1RM -5/-10% su 2+ esercizi di riferimento',
-      window_sessions: 2,
-      consequence: 'serie -30% sui fondamentali per una settimana',
-      params: { threshold_pct: -5, critical_pct: -10, min_exercises: 2 },
-    },
-    {
-      id: 'sonno',
-      label: 'Sonno insufficiente',
-      condition: 'media < 5.5h',
-      window_days: 7,
-      consequence: 'S5 disattivata, -1 serie isolamenti (tranne delt laterale)',
-      params: { avg_threshold: 5.5 },
+      id: 'nessuna_compensazione',
+      label: 'Nessuna compensazione',
+      condition: 'giorno dopo pasto libero',
+      window_days: 1,
+      consequence: 'giorno normale: mai digiuno, mai pasti saltati, mai doppio cardio',
+      params: {},
     },
     {
       id: 'sintomi',
-      label: 'Sintomi persistenti',
-      condition: 'cervicale o coccige > 5/10 in seduta',
-      window_days: 3,
-      consequence: 'sospensione spinte e trazioni verticali',
-      params: { threshold: 5 },
+      label: 'Sintomi in seduta',
+      condition: 'cervicale, coccige o coscia sinistra > 3/10',
+      window_days: 1,
+      consequence: 'stop esercizio, passare a variante sicura e annotare',
+      params: { threshold: 3 },
     },
     {
-      id: 'aderenza_bassa',
-      label: 'Aderenza bassa',
-      condition: '< 80%',
-      window_weeks: 1,
-      consequence: 'solo opzione A di ogni pasto',
-      params: { threshold_pct: 80 },
+      id: 'donazione',
+      label: 'Donazione sangue 21/12',
+      condition: '21/12/2026',
+      window_days: 2,
+      consequence: 'niente palestra/cardio/alcol il 21/12; prima seduta il 22 o 23/12 a RPE 7, recuperi +30s',
+      params: { donation_date: '2026-12-21' },
     },
   ],
 
-  // Condizioni S5
+  // Condizioni S5 (non attiva in Fase 4)
   s5: {
     adherence_min_pct: 90,
     adherence_window_weeks: 2,
@@ -165,15 +173,15 @@ export const PHASE_CONFIG = {
   // Serate e drink
   drinks: {
     max_per_night: 4,
-    expected_nights_per_month: 3.5,
+    expected_nights_per_month: 6,
   },
 
-  // Pasti fuori
+  // Pasti liberi
   meals_out: {
-    expected_per_week: 2.5,
+    expected_per_week: 3,
   },
 
-  // Incrementi per tipo attrezzo
+  // Incrementi per tipo attrezzo (ripartono il 04/01 in palestra di casa)
   increments: {
     macchine_piastre: 'una piastra',
     manubri: 2,
@@ -183,26 +191,56 @@ export const PHASE_CONFIG = {
   },
 };
 
-// Mapping esercizio → gruppo muscolare
+// Mapping esercizio → gruppo muscolare (Fase 3 + Fase 4)
 export const MUSCLE_GROUPS = {
+  // Quadricipiti
   'Hack squat': 'quadricipiti',
   'Leg extension': 'quadricipiti',
   'Bulgarian split squat manubri': 'quadricipiti',
+  'Bulgarian split squat con manubri': 'quadricipiti',
   'Pressa 45 gradi': 'quadricipiti',
+  'Leg press 45 gradi': 'quadricipiti',
+  'Affondi indietro a corpo libero': 'quadricipiti',
+  // Femorali
   'Leg curl seduto': 'femorali',
   'Leg curl sdraiato': 'femorali',
   'Stacco rumeno manubri': 'femorali',
+  'Stacco rumeno con manubri': 'femorali',
+  // Dorso verticale
   'Trazioni alla sbarra': 'dorso_verticale',
   'Lat machine presa neutra media': 'dorso_verticale',
+  'Lat machine barra presa neutra angolata': 'dorso_verticale',
+  'Lat machine a un braccio in ginocchio': 'dorso_verticale',
+  // Dorso orizzontale
   'Row machine appoggio pettorale': 'dorso_orizzontale',
+  'Pulley basso barra lunga presa larga': 'dorso_orizzontale',
+  'T-bar con appoggio pettorale, presa larga': 'dorso_orizzontale',
   'Rematore singolo manubrio': 'dorso_orizzontale',
+  'Rematore singolo con manubrio': 'dorso_orizzontale',
+  'Rematore con elastico': 'dorso_orizzontale',
+  // Petto
   'Panca piana manubri': 'petto',
+  'Panca piana con manubri': 'petto',
   'Chest press machine': 'petto',
+  'Piegamenti': 'petto',
+  // Deltoide laterale
   'Alzate laterali ai cavi': 'deltoide_laterale',
+  'Alzata laterale al cavo a un braccio, busto lontano dal cavo': 'deltoide_laterale',
   'Alzate laterali manubri seduto schienale 80 gradi': 'deltoide_laterale',
+  'Alzate laterali con manubri da seduto, schienale 80 gradi': 'deltoide_laterale',
   'Incline side-lying lateral raise': 'deltoide_laterale',
+  'Y-raise ai cavi incrociati': 'deltoide_laterale',
+  'Alzate laterali con elastico': 'deltoide_laterale',
+  // Deltoide posteriore / centro schiena
   'Face pull ai cavi': 'delt_posteriore',
+  'Face pull o pull-apart con elastico': 'delt_posteriore',
+  'Face pull con elastico': 'delt_posteriore',
   'Reverse pec deck': 'delt_posteriore',
+  // Braccia
+  'Spider curl': 'bicipiti',
+  'Bayesian curl al cavo (facoltativo)': 'bicipiti',
+  'Superset tricipiti: estensione sopra la testa al cavo + pushdown con corda': 'tricipiti',
+  // Polpacci
   'Calf in piedi': 'polpacci',
   'Calf alla pressa': 'polpacci',
 };
@@ -211,26 +249,26 @@ export const MUSCLE_GROUPS = {
 export const SUPERSET_GROUPS = {
   'Superset: Curl EZ + French press ai cavi': { a: 'bicipiti', b: 'tricipiti' },
   'Superset: Spider curl + Pushdown corda': { a: 'bicipiti', b: 'tricipiti' },
+  'Superset tricipiti: estensione sopra la testa al cavo + pushdown con corda': { a: 'tricipiti', b: 'tricipiti' },
 };
 
 // Gruppi esclusi dal rapporto dorso (tirate vert vs oriz)
 export const DORSO_EXCLUDED = ['delt_posteriore'];
 
-// Volume target settimanale (serie dirette) per gruppo — ordine priorita'
+// Volume target settimanale (serie dirette) per gruppo — Fase 4 (2 sedute + micro / 3 sedute)
 export const VOLUME_TARGETS = [
-  { group: 'deltoide_laterale', label: 'Delt laterale', target: 16, with_s5: 23, priority: 1 },
-  { group: 'dorso_verticale', label: 'Dorso verticale', target: 8, priority: 2 },
-  { group: 'dorso_orizzontale', label: 'Dorso orizzontale', target: 8, priority: 2 },
-  { group: 'delt_posteriore', label: 'Delt post / centro schiena', target: 6, with_s5: 12, priority: 3 },
-  { group: 'quadricipiti', label: 'Quadricipiti', target: 12, priority: 4 },
-  { group: 'femorali', label: 'Femorali', target: 9, priority: 5 },
-  { group: 'petto', label: 'Petto', target: 6, priority: 7 },
-  { group: 'bicipiti', label: 'Bicipiti', target: 4, priority: 8 },
+  { group: 'deltoide_laterale', label: 'Delt laterale', target: 16, with_s5: 18, priority: 1 },
+  { group: 'dorso_verticale', label: 'Dorso verticale', target: 6, with_s5: 9, priority: 2 },
+  { group: 'dorso_orizzontale', label: 'Dorso orizzontale', target: 6, with_s5: 9, priority: 2 },
+  { group: 'delt_posteriore', label: 'Delt post / centro schiena', target: 6, priority: 3 },
+  { group: 'quadricipiti', label: 'Quadricipiti', target: 6, priority: 4 },
+  { group: 'femorali', label: 'Femorali', target: 6, priority: 5 },
+  { group: 'petto', label: 'Petto', target: 3, priority: 7 },
   { group: 'tricipiti', label: 'Tricipiti', target: 4, priority: 8 },
-  { group: 'polpacci', label: 'Polpacci', target: 6, priority: 9 },
+  { group: 'bicipiti', label: 'Bicipiti', target: 3, priority: 8 },
 ];
 
-// Helper: fonde in modo sicuro PHASE_CONFIG di default ("Fase 3 - Cut") con eventuali
+// Helper: fonde in modo sicuro PHASE_CONFIG di default ("Fase 4 - Transizione") con eventuali
 // override presenti in settings.phase_config o program.phase_config (campi nuovi opzionali).
 export function getPhaseConfig({ program = null, settings = null, customConfig = null } = {}) {
   const override = customConfig || program?.phase_config || settings?.phase_config || null;
@@ -271,7 +309,7 @@ export function getCurrentPhaseWeek(today, cfg = PHASE_CONFIG) {
   const now = new Date(today + 'T00:00:00');
   const diff = Math.floor((now - start) / 86400000);
   if (diff < 0) return 0;
-  return Math.min(Math.floor(diff / 7) + 1, activeCfg.weeks || 12);
+  return Math.min(Math.floor(diff / 7) + 1, activeCfg.weeks || 3);
 }
 
 // Helper: blocco corrente per numero settimana

@@ -1,0 +1,282 @@
+{
+  "meta": {
+    "atleta": "Enrico",
+    "fase": "Fase 4 - Transizione (feste)",
+    "versione": "2026-12-17-r2",
+    "aggiornamento": "17/12/2026 (r2): sedute full body rifatte con esercizi nuovi sui punti deboli (deltoide laterale, dorso, femorali, tricipiti), niente hack squat (assente nella palestra delle feste), T-bar con appoggio pettorale al posto del rematore con manubri, abbinamenti per alternanza corretti, descrizione di esecuzione per ogni esercizio. Sostituisce la r1 della mattina.",
+    "prevale_su": "scheda_fase3.json r4 e scheda_fase4.json r1",
+    "valido_dal": "2026-12-18",
+    "valido_al": "2027-01-03",
+    "settimane": 2.5,
+    "rotazione": ["FB-A", "FB-B"],
+    "regola_rotazione": "Alternanza A-B-A-B. 2 o 3 sedute a settimana (lun-dom), almeno 48 h tra due sedute. Una seduta saltata non si recupera: si fa la successiva della rotazione al primo slot utile.",
+    "calendario_suggerito": {
+      "con_3_sedute": "mar 22/12 FB-A (RPE 7, dopo la donazione) - gio 24/12 FB-B al mattino - sab 26 o dom 27/12 FB-A - mar 29/12 FB-B - gio 31/12 FB-A al mattino - sab 02/01 FB-B",
+      "con_2_sedute": "mar 22 o mer 23/12 FB-A - gio 24/12 FB-B - mar 29/12 FB-A - gio 31/12 FB-B",
+      "nessuna_seduta": "ven 18/12 (riposo), sab 19 e dom 20/12 (viaggio), lun 21/12 (donazione), dom 03/01 (viaggio)"
+    },
+    "orario": "Mattina, prima di colazione: caffe' 30 min prima, colazione post-workout entro 45 min dalla fine.",
+    "durata_stimata_minuti": 55,
+    "unita_carico": "kg",
+    "palestra": "Fuori casa: macchine diverse da quelle di casa, carichi non confrontabili. Hack squat assente.",
+    "rpe_definizione": "Ripetizioni rimaste nel serbatoio a fine serie: RPE 8 = 2 rip, RPE 9 = 1 rip, RPE 10 = cedimento."
+  },
+  "regole_globali": {
+    "straight_sets": "Tutte le serie di un esercizio allo stesso carico. L'app salva solo l'ultima serie: quella e' la serie di riferimento.",
+    "abbinamenti": "Gli esercizi con la stessa lettera (2a e 2b, 3a e 3b) si alternano: una serie di 2a, recupero indicato, una serie di 2b, recupero, di nuovo 2a, fino a completare le serie di entrambi. Non e' un superset senza pausa: il recupero c'e', ma mentre un muscolo riposa ne lavora un altro e la seduta dura circa 10 minuti in meno. Chi preferisce un esercizio alla volta puo' farlo: la seduta dura circa 65 minuti. L'unico superset vero (senza pausa tra i due esercizi) e' quello dei tricipiti in FB-A.",
+    "unilaterali": "Negli esercizi a un braccio o a una gamba si alterna il lato: la serie dell'altro lato e' il recupero; dopo i due lati si recuperano 30-45 s.",
+    "avanzamento": [
+      "Palestra fuori casa: i carichi NON entrano nella progressione. Registrare con la nota 'palestra fuori'.",
+      "Prima seduta di ogni esercizio nuovo: la prima serie e' di prova, il carico si fissa dalla seconda.",
+      "Dentro la seduta: scegliere il carico per stare nel range di ripetizioni all'RPE indicato.",
+      "La doppia progressione riparte il 04/01, nella palestra di casa, dai carichi del 17/12."
+    ],
+    "intensificazione": "Nessuna (myo-reps, drop set, parziali) fino al 03/01.",
+    "dopo_la_donazione": "Prima seduta dopo il 21/12 a RPE 7 su tutti gli esercizi, recuperi +30 s, nessun cardio. Il 22/12 solo se ci si sente bene, altrimenti il 23/12. Valgono le indicazioni del centro trasfusionale.",
+    "cervicale": "Collo neutro sempre. Nessuna flesso-estensione sotto carico. Testa non spinta contro lo schienale. Niente mento sopra la sbarra. Sguardo a terra 1,5-2 m avanti nelle tirate e negli stacchi a busto inclinato.",
+    "coccige": "Asciugamano sullo schienale della leg press e sui sedili duri; asciugamano sotto il sacro a terra. Nessuna seduta su superficie dura oltre 90 secondi.",
+    "stop": "Cervicale, coccige o coscia sinistra > 3/10 durante un esercizio: stop, variante sicura, annotazione.",
+    "esclusi": "Back squat, stacco da terra, panca inclinata con bilanciere, military press, T-bar libera senza appoggio (carico sulla colonna come lo stacco), cyclette: fuori finche' il fisioterapista non da' il via libera."
+  },
+  "riscaldamento": {
+    "mattina": {
+      "durata_min": 8,
+      "step": [
+        "Tapis in salita o camminata veloce, 3 min",
+        "Mobilita' 3 min: cat-camel x8, rotazioni toraciche in quadrupedia x6/lato, 90/90 anca x6/lato, band pull-apart 15, chin tuck x10",
+        "Avvicinamento sul primo esercizio 2 min: 50% x8, 75% x4"
+      ]
+    },
+    "vietato": ["cyclette", "stretching statico prima della seduta"]
+  },
+  "sedute": [
+    {
+      "id": "FB-A",
+      "nome": "Full body A - dorso spesso, quadricipiti, deltoidi, tricipiti",
+      "durata_stimata_min": 55,
+      "se_hai_poco_tempo": "In 40 min: esercizi 1, 2a, 2b, 3a, 4 e il superset tricipiti. Mai togliere le alzate laterali.",
+      "esercizi": [
+        {
+          "ordine": "1", "nome": "Leg press 45 gradi", "serie": 3, "rip_min": 10, "rip_max": 12, "recupero_sec": 120, "rpe": 8,
+          "muscoli": "Quadricipiti, glutei",
+          "descrizione": "Asciugamano piegato sullo schienale. Bacino e zona lombare ben appoggiati per tutta la serie. Piedi a meta' pedana, larghezza spalle, punte appena aperte. Sblocca, scendi in 2 secondi finche' le ginocchia arrivano a circa 90 gradi, poi spingi con tutto il piede senza bloccare le ginocchia in alto.",
+          "errori_da_evitare": "Bacino che si stacca e si arrotonda in fondo alla discesa (accorcia la discesa); ginocchia che cadono verso l'interno; talloni che si sollevano.",
+          "variante_sicura": "Se manca la leg press: Bulgarian split squat con manubri 3x10 per gamba. Se il coccige sfrega: fermare la discesa prima."
+        },
+        {
+          "ordine": "2a", "abbinato_con": "2b", "nome": "Trazioni alla sbarra", "serie": 3, "rip_min": 6, "rip_max": 10, "recupero_sec": 90, "rpe": 8,
+          "muscoli": "Gran dorsale (ampiezza), bicipiti",
+          "descrizione": "Presa prona poco piu' larga delle spalle. Parti appeso a braccia tese con le spalle gia' abbassate. Tira portando i gomiti verso i fianchi finche' il mento arriva all'altezza della sbarra. Scendi controllato fino a braccia tese. Zavorra alla cintura solo se la palestra ce l'ha.",
+          "errori_da_evitare": "Spingere il mento sopra la sbarra allungando il collo; slanci con le gambe; mezze ripetizioni in basso.",
+          "variante_sicura": "Lat machine presa neutra 3x10-12 (anche se la cervicale supera 3/10)."
+        },
+        {
+          "ordine": "2b", "abbinato_con": "2a", "nome": "Panca piana con manubri", "serie": 3, "rip_min": 8, "rip_max": 12, "recupero_sec": 90, "rpe": 8,
+          "muscoli": "Petto, tricipiti",
+          "descrizione": "Sdraiato, piedi a terra, scapole strette e abbassate, leggero arco del torace. Testa appoggiata senza spingere. Scendi con i gomiti a 45-60 gradi dal busto finche' i manubri arrivano all'altezza del petto, poi spingi in alto senza farli sbattere.",
+          "errori_da_evitare": "Gomiti aperti a 90 gradi (stress sulle spalle); rimbalzo in basso; spalle che si staccano dalla panca.",
+          "variante_sicura": "Chest press."
+        },
+        {
+          "ordine": "3a", "abbinato_con": "3b", "nome": "T-bar con appoggio pettorale, presa larga", "serie": 3, "rip_min": 8, "rip_max": 12, "recupero_sec": 90, "rpe": 8,
+          "muscoli": "Centro schiena (romboidi, trapezio medio), deltoide posteriore, dorsale",
+          "descrizione": "Petto ben appoggiato sul cuscino, piedi saldi sulla pedana, collo in linea con la schiena e sguardo verso il basso. Impugnature larghe. Parti a braccia tese con le scapole aperte (allungamento), poi tira portando i gomiti indietro e un po' aperti (circa 45 gradi) e stringi le scapole in alto per 1 secondo. Torna giu' lento fino al completo allungamento.",
+          "errori_da_evitare": "Staccare il petto dal cuscino per tirare di piu'; alzare la testa per guardare avanti; tirare solo con le braccia senza chiudere le scapole.",
+          "variante_sicura": "Se la T-bar con appoggio non c'e': rematore con manubri a pancia in giu' su panca inclinata 30-45 gradi, stessa tecnica. La T-bar libera senza appoggio e' esclusa."
+        },
+        {
+          "ordine": "3b", "abbinato_con": "3a", "nome": "Leg curl seduto", "serie": 3, "rip_min": 10, "rip_max": 12, "recupero_sec": 90, "rpe": 9,
+          "muscoli": "Femorali",
+          "descrizione": "Regola lo schienale in modo che il ginocchio sia allineato con l'asse della macchina. Cuscino ben serrato sulle cosce, subito sopra le ginocchia. Fletti fino in fondo, 1 secondo di pausa, risali in 2 secondi fino a gambe quasi tese.",
+          "errori_da_evitare": "Busto che si stacca dallo schienale; tirare con le mani sulle maniglie; risalita veloce.",
+          "variante_sicura": "Leg curl sdraiato (anche schiacciate sulla panca)."
+        },
+        {
+          "ordine": "4", "nome": "Alzata laterale al cavo a un braccio, busto lontano dal cavo", "serie": 3, "rip_min": 12, "rip_max": 15, "per_lato": true, "recupero_sec": 30, "rpe": 9,
+          "muscoli": "Deltoide laterale",
+          "descrizione": "Cavo in basso, maniglia nella mano lontana dalla macchina: il cavo passa davanti al corpo. Con l'altra mano tieni il montante e inclinati con il busto lontano dalla macchina di circa 15-20 gradi. Braccio quasi teso, gomito appena flesso: alza portando il gomito verso l'esterno fino all'altezza della spalla, con la mano che non supera il gomito. Scendi lento finche' la mano passa davanti all'anca: e' la parte in allungamento, quella che fa crescere di piu'.",
+          "errori_da_evitare": "Spalla che sale verso l'orecchio (lavora il trapezio); slancio con il busto; pollice ruotato verso l'alto.",
+          "variante_sicura": "Alzate laterali con manubri da seduto, schienale a 80 gradi."
+        },
+        {
+          "ordine": "5", "nome": "Incline side-lying lateral raise", "serie": 3, "rip_min": 12, "rip_max": 15, "per_lato": true, "recupero_sec": 30, "rpe": 9,
+          "muscoli": "Deltoide laterale",
+          "descrizione": "Panca a 30-45 gradi, sdraiato sul fianco: il braccio sotto sostiene la testa, collo appoggiato e rilassato. Manubrio nella mano di sopra, partenza davanti alla coscia. Sali fino a quando il braccio e' parallelo al pavimento, gomito appena flesso, poi scendi lento.",
+          "errori_da_evitare": "Carico troppo pesante che costringe a slanciare; rotazione del busto all'indietro.",
+          "variante_sicura": "Alzate laterali al cavo."
+        },
+        {
+          "ordine": "6", "nome": "Superset tricipiti: estensione sopra la testa al cavo + pushdown con corda", "superset": true, "serie": 2, "rip_min": 10, "rip_max": 15, "rip_min_b": 10, "rip_max_b": 15, "recupero_sec": 60, "rpe": 9,
+          "muscoli": "Tricipiti",
+          "descrizione": "Prima l'estensione sopra la testa: cavo in basso con la corda, girato di spalle alla macchina, un piede avanti, busto leggermente inclinato in avanti, gomiti alti vicino alla testa. Parti con le mani dietro la testa (tricipite in allungamento) ed estendi in avanti e in alto fino a braccia tese, gomiti fermi. Subito dopo, senza pausa, il pushdown: corda dal cavo alto, gomiti incollati ai fianchi, spingi giu' fino a braccia tese aprendo la corda in basso, risali fino a 90 gradi. Poi 60 s di recupero.",
+          "errori_da_evitare": "Spingere la testa in avanti nell'estensione (collo); gomiti che si allargano; spalle che si muovono nel pushdown.",
+          "variante_sicura": "French press ai cavi da sdraiato + pushdown."
+        },
+        {
+          "ordine": "7", "nome": "Core / APT", "durata_min": 4, "serie": null,
+          "componenti": ["Dead bug 2x8 per lato", "Plank RKC 2x20 s"],
+          "descrizione": "Dead bug: sdraiato con un asciugamano sotto il sacro, zona lombare schiacciata a terra, braccia verso il soffitto e ginocchia a 90 gradi; distendi braccio e gamba opposti senza staccare la lombare, torna e cambia lato. Plank RKC: avambracci a terra, glutei e addome contratti al massimo, bacino ruotato indietro, gomiti che tirano verso i piedi: 20 secondi di tensione piena.",
+          "errori_da_evitare": "Lombare che si stacca da terra nel dead bug; plank con il bacino alto o la pancia che cede.",
+          "recupero_sec": 30, "note": "Non si taglia."
+        }
+      ]
+    },
+    {
+      "id": "FB-B",
+      "nome": "Full body B - dorsale basso, femorali e glutei, deltoidi, bicipiti",
+      "durata_stimata_min": 55,
+      "se_hai_poco_tempo": "In 40 min: esercizi 1, 2a, 2b, 3a, 3b e 4. Mai togliere le alzate laterali.",
+      "esercizi": [
+        {
+          "ordine": "1", "nome": "Bulgarian split squat con manubri", "serie": 3, "rip_min": 8, "rip_max": 10, "per_lato": true, "recupero_sec": 45, "rpe": 8,
+          "muscoli": "Quadricipiti, glutei",
+          "descrizione": "Collo del piede posteriore su una panca bassa (40-50 cm). Piede anteriore abbastanza avanti da avere lo stinco quasi verticale in fondo alla discesa. Busto leggermente inclinato in avanti, manubri lungo i fianchi. Scendi dritto finche' il ginocchio posteriore sfiora il pavimento, risali spingendo con il tallone della gamba davanti. Inizia con la gamba piu' debole.",
+          "errori_da_evitare": "Ginocchio anteriore che cade verso l'interno; piede anteriore troppo vicino alla panca; spinta con la gamba dietro.",
+          "variante_sicura": "Affondi indietro con manubri 3x10 per gamba."
+        },
+        {
+          "ordine": "2a", "abbinato_con": "2b", "nome": "Stacco rumeno con manubri", "serie": 3, "rip_min": 10, "rip_max": 12, "recupero_sec": 90, "rpe": 7.5,
+          "muscoli": "Femorali, glutei",
+          "descrizione": "In piedi, manubri davanti alle cosce, ginocchia leggermente flesse e ferme. Spingi le anche indietro mantenendo la schiena dritta: i manubri scendono lungo le cosce fino a meta' tibia o finche' senti tirare i femorali. Sguardo a terra 2 m avanti, collo in linea. Risali spingendo le anche in avanti e stringendo i glutei. Carico moderato: e' un esercizio tecnico.",
+          "errori_da_evitare": "Schiena che si arrotonda; ginocchia che si piegano sempre di piu' (diventa uno squat); testa alzata a guardare lo specchio.",
+          "variante_sicura": "Iperestensioni a 45 gradi 3x12 (cuscino sulle cosce) o leg curl."
+        },
+        {
+          "ordine": "2b", "abbinato_con": "2a", "nome": "Lat machine a un braccio in ginocchio", "serie": 3, "rip_min": 10, "rip_max": 12, "per_lato": true, "recupero_sec": 60, "rpe": 8,
+          "muscoli": "Gran dorsale, enfasi sulla parte bassa",
+          "descrizione": "Cavo alto con maniglia singola. Inginocchiati davanti alla macchina, busto leggermente inclinato verso il lato del braccio che lavora. Parti con il braccio teso in alto e la spalla che sale: e' l'allungamento completo del dorsale. Tira portando il gomito giu' verso l'anca, lungo il fianco, 1 secondo di pausa, poi risali lento fino all'allungamento. Collo neutro.",
+          "errori_da_evitare": "Tirare verso il petto invece che verso l'anca; ruotare il busto per aiutarsi; risalita veloce che perde l'allungamento.",
+          "variante_sicura": "Lat machine con presa neutra a due mani 3x10-12."
+        },
+        {
+          "ordine": "3a", "abbinato_con": "3b", "nome": "Rematore singolo con manubrio", "serie": 3, "rip_min": 10, "rip_max": 12, "per_lato": true, "recupero_sec": 45, "rpe": 8,
+          "muscoli": "Gran dorsale (parte bassa), centro schiena",
+          "descrizione": "Mano e ginocchio dello stesso lato sulla panca, schiena parallela al pavimento, sguardo in basso. Manubrio a braccio teso con la spalla che scende (allungamento). Tira portando il gomito verso l'anca, stretto lungo il fianco, 1 secondo di pausa, poi scendi lento.",
+          "errori_da_evitare": "Ruotare il busto per sollevare di piu'; tirare il gomito verso l'alto e verso il petto (sposta il lavoro sul dorso alto).",
+          "variante_sicura": "Pulley basso a un braccio, stessa traiettoria."
+        },
+        {
+          "ordine": "3b", "abbinato_con": "3a", "nome": "Alzate laterali con manubri da seduto, schienale 80 gradi", "serie": 3, "rip_min": 10, "rip_max": 15, "recupero_sec": 60, "rpe": 9,
+          "muscoli": "Deltoide laterale",
+          "descrizione": "Seduto con la schiena appoggiata, testa appoggiata senza spingere. Manubri ai fianchi, gomiti leggermente flessi. Alza portando i gomiti verso l'esterno fino all'altezza delle spalle, scendi in 2 secondi.",
+          "errori_da_evitare": "Spalle che salgono; slancio; manubri che superano i gomiti.",
+          "variante_sicura": "Alzate laterali al cavo."
+        },
+        {
+          "ordine": "4", "nome": "Y-raise ai cavi incrociati", "serie": 3, "rip_min": 12, "rip_max": 15, "recupero_sec": 60, "rpe": 9,
+          "muscoli": "Deltoide laterale, trapezio inferiore",
+          "descrizione": "Due cavi in basso, incrociati: la mano destra prende il cavo di sinistra e viceversa. In piedi al centro, un passo indietro, braccia incrociate davanti al bacino. Alza le braccia in diagonale verso l'alto e l'esterno disegnando una Y, fino all'altezza delle spalle o poco sopra, gomiti leggermente flessi. Scendi lento tornando a incrociare davanti al bacino.",
+          "errori_da_evitare": "Spalle verso le orecchie; busto che si inarca all'indietro per salire.",
+          "variante_sicura": "Alzate laterali alla macchina o al cavo."
+        },
+        {
+          "ordine": "5a", "abbinato_con": "5b", "nome": "Reverse pec deck", "serie": 3, "rip_min": 15, "rip_max": 20, "recupero_sec": 45, "rpe": 9,
+          "muscoli": "Deltoide posteriore, centro schiena",
+          "descrizione": "Petto appoggiato allo schienale, maniglie all'altezza delle spalle. Braccia quasi tese: apri portando le braccia indietro fino alla linea del corpo, 1 secondo di contrazione, ritorno lento.",
+          "errori_da_evitare": "Piegare i gomiti trasformandolo in una tirata; spalle che salgono; collo proteso in avanti.",
+          "variante_sicura": "Face pull ai cavi con corda."
+        },
+        {
+          "ordine": "5b", "abbinato_con": "5a", "nome": "Bayesian curl al cavo (facoltativo)", "serie": 3, "rip_min": 10, "rip_max": 12, "per_lato": true, "recupero_sec": 30, "rpe": 9,
+          "muscoli": "Bicipite",
+          "descrizione": "Cavo in basso con maniglia singola. Girati di spalle alla macchina e fai un passo avanti: il braccio resta dietro il corpo, bicipite in allungamento. Gomito fermo dietro la linea del busto, fletti portando la mano verso la spalla, poi scendi lento fino al completo allungamento.",
+          "errori_da_evitare": "Gomito che avanza durante la flessione; busto che oscilla.",
+          "variante_sicura": "Spider curl con manubri."
+        },
+        {
+          "ordine": "6", "nome": "Core", "durata_min": 4, "serie": null,
+          "componenti": ["Hanging knee raise 2x10-15", "Pallof press 2x10 per lato"],
+          "descrizione": "Hanging knee raise: appeso alla sbarra, porta le ginocchia verso il petto e a fine salita ruota il bacino verso l'alto; scendi senza dondolare. Pallof press: cavo all'altezza del petto, in piedi di fianco alla macchina, maniglia al petto con due mani; spingi le braccia in avanti, tieni 2 secondi senza ruotare il busto, torna.",
+          "errori_da_evitare": "Slancio con le gambe; busto che ruota verso la macchina nel Pallof.",
+          "recupero_sec": 45, "note": "Non si taglia."
+        }
+      ]
+    },
+    {
+      "id": "MICRO-DELT",
+      "nome": "Micro-seduta deltoidi con elastico",
+      "durata_stimata_min": 8,
+      "quando": "Nei giorni senza palestra, massimo 2 a settimana, mai nello stesso giorno di una seduta. Con 2 sedute in settimana almeno una.",
+      "esercizi": [
+        {"ordine": "1", "nome": "Alzate laterali con elastico", "serie": 4, "rip_min": 15, "rip_max": 20, "recupero_sec": 60, "rpe": 9, "descrizione": "Elastico sotto il piede opposto o sotto entrambi i piedi. Gomito guida, braccio quasi teso, sali fino all'orizzontale, scendi lento.", "errori_da_evitare": "Spalle che salgono; slancio."},
+        {"ordine": "2", "nome": "Face pull o pull-apart con elastico", "serie": 3, "rip_min": 15, "rip_max": 20, "recupero_sec": 45, "rpe": 9, "descrizione": "Face pull: elastico fissato all'altezza degli occhi, tira verso la fronte con i gomiti alti aprendo le mani verso l'esterno. Pull-apart: elastico tenuto con due mani davanti al petto, braccia tese, apri fino a toccare il petto con l'elastico. In entrambi scapole che si chiudono, collo neutro.", "errori_da_evitare": "Testa che va in avanti; spalle che salgono."}
+      ]
+    },
+    {
+      "id": "CORPO-LIBERO",
+      "nome": "Sessione a corpo libero ed elastici (palestra chiusa)",
+      "durata_stimata_min": 25,
+      "quando": "Solo se la palestra e' chiusa nel giorno di una seduta. Sostituisce la seduta del giorno, la rotazione non avanza.",
+      "esercizi": [
+        {"ordine": "1", "nome": "Piegamenti", "serie": 3, "rip": "massimo meno 2", "recupero_sec": 75, "rpe": 8, "descrizione": "Mani poco piu' larghe delle spalle, corpo in linea con glutei contratti, petto verso terra, collo neutro."},
+        {"ordine": "2", "nome": "Rematore con elastico", "serie": 3, "rip_min": 15, "rip_max": 20, "recupero_sec": 60, "rpe": 9, "descrizione": "Elastico fissato a un punto all'altezza del petto, tira i gomiti indietro verso i fianchi e chiudi le scapole."},
+        {"ordine": "3", "nome": "Affondi indietro a corpo libero", "serie": 3, "rip_min": 12, "rip_max": 12, "per_lato": true, "recupero_sec": 60, "rpe": 8, "descrizione": "Passo indietro, ginocchio posteriore verso terra, busto dritto, risali spingendo con il tallone della gamba davanti."},
+        {"ordine": "4", "nome": "Alzate laterali con elastico", "serie": 4, "rip_min": 15, "rip_max": 20, "recupero_sec": 60, "rpe": 9, "descrizione": "Come nella micro-seduta."},
+        {"ordine": "5", "nome": "Face pull con elastico", "serie": 3, "rip_min": 15, "rip_max": 20, "recupero_sec": 45, "rpe": 9, "descrizione": "Come nella micro-seduta."},
+        {"ordine": "6", "nome": "Dead bug", "serie": 2, "rip_min": 8, "rip_max": 8, "per_lato": true, "recupero_sec": 30, "descrizione": "Come in FB-A."}
+      ]
+    }
+  ],
+  "volume_settimanale": {
+    "dichiarazione": "Transizione = scarico programmato dopo 14 settimane di cut: il volume scende per numero di sedute, non per un taglio di programma. Ogni seduta contiene 6 serie di deltoide laterale.",
+    "deltoide_laterale": {"fase_3": 16, "con_2_sedute": 12, "con_2_sedute_e_1_micro": 16, "con_3_sedute": 18},
+    "dorso": {"con_2_sedute": "6 verticali (trazioni, lat a un braccio) / 6 orizzontali (T-bar, rematore singolo) = 50/50", "con_3_sedute": "9 / 9"},
+    "deltoide_posteriore_centro_schiena": {"con_2_sedute": 3, "con_micro": 6},
+    "quadricipiti": {"con_2_sedute": 6},
+    "femorali": {"con_2_sedute": 6},
+    "petto": {"con_2_sedute": 3},
+    "tricipiti": {"con_2_sedute": 4},
+    "bicipiti": {"con_2_sedute": 3},
+    "totale_serie": {"con_2_sedute": "circa 49 + core", "con_3_sedute": "circa 74 + core"}
+  },
+  "cardio_e_passi": {
+    "passi_minimo_giornaliero": 10000,
+    "dopo_i_pasti_liberi": "Camminata di 30-45 min dopo il pranzo libero, o la mattina dopo una cena libera.",
+    "liss": "Non obbligatorio nella transizione.",
+    "cardio_mattino_facoltativo": {
+      "quando": "Nei giorni senza seduta, a digiuno con il caffe'. Massimo 3 volte a settimana.",
+      "opzioni": ["Camminata veloce 30-40 min (circa 200 kcal)", "Corsa facile 20-30 min a ritmo di conversazione (circa 250-300 kcal); se non corri da tempo alterna 3 min di corsa e 1 di cammino"],
+      "stop": "Coscia sinistra, anca o ginocchio > 3/10: si torna alla camminata.",
+      "nota": "Aiuta, non compensa: un pasto libero vale 1.500-2.500 kcal sopra il mantenimento."
+    },
+    "vietato": ["HIIT", "cyclette", "doppio cardio o digiuno il giorno dopo un pasto libero"]
+  },
+  "correttivo_apt_casa": {
+    "quando": "ogni sera, 5 min",
+    "componenti": [
+      "Respirazione 90/90 (gambe su una sedia, lombare a terra, espirazioni lunghe) 2 min",
+      "Couch stretch 45 s per lato",
+      "Glute bridge 2x12 con pausa di 2 s in alto"
+    ]
+  },
+  "esercizi_riferimento_forza": {
+    "nota": "Ultima serie nella palestra di casa, settimana 14 del cut (fino al 17/12/2026). Punto di partenza del blocco di gennaio e riferimento per i cancelli di forza.",
+    "valori_17_12_2026": [
+      {"esercizio": "Trazioni alla sbarra", "ultima_serie": "+10 kg x 8"},
+      {"esercizio": "Hack squat", "ultima_serie": "70 kg x 12"},
+      {"esercizio": "Pressa 45 gradi", "ultima_serie": "190 kg x 12"},
+      {"esercizio": "Pulley basso barra lunga presa larga", "ultima_serie": "54 kg x 12"},
+      {"esercizio": "Lat machine barra presa neutra angolata", "ultima_serie": "66 kg x 12"},
+      {"esercizio": "Alzate laterali ai cavi", "ultima_serie": "6 kg x 15"},
+      {"esercizio": "Panca piana manubri", "ultima_serie": "32,5 kg x 10"},
+      {"esercizio": "Spider curl", "ultima_serie": "14 kg x 14"}
+    ]
+  },
+  "donazione_sangue": {
+    "data": "2026-12-21",
+    "regole": [
+      "Nessuna seduta e nessun cardio il 21/12.",
+      "Prima seduta il 22/12 solo se ti senti bene, altrimenti il 23/12, a RPE 7.",
+      "Nelle 1-2 settimane successive il fiato e' piu' corto (emoglobina piu' bassa): e' normale.",
+      "Valgono le istruzioni del centro trasfusionale."
+    ]
+  },
+  "export_per_check": {
+    "tabella_per_seduta": {
+      "una_riga_per": "esercizio, per ogni seduta fatta",
+      "campi": ["data (AAAA-MM-GG)", "seduta (FB-A/FB-B/MICRO-DELT/CORPO-LIBERO)", "palestra (casa/fuori)", "esercizio (nome come in scheda)", "variante_usata (si/no + quale)", "carico_ultima_serie (kg)", "rip_ultima_serie", "rpe_ultima_serie (6-10)", "cervicale_max (0-10)", "coccige_max (0-10)", "coscia_sx_max (0-10)", "durata_min", "gradimento_esercizio (1-5, per scegliere le varianti di gennaio)"]
+    },
+    "regola": "Le righe con palestra = fuori non aggiornano la progressione degli esercizi.",
+    "formato": "CSV o JSON"
+  }
+}

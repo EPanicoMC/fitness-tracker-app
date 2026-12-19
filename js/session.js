@@ -195,10 +195,10 @@ async function loadSessionSelect() {
         ? todayLog
         : logsSnap.docs.find(d => d.data().date !== TODAY && d.data().workout?.completed)?.data();
 
-      // Suggested session: next after last done
+      // Suggested session: next after last done (only main rotation days advance rotation)
       const days = DAY_ORDER.filter(d => programData.schedule?.[d]);
       let suggested = days.find(d => d === dow) || days[0];
-      if (lastDone?.workout?.session_day) {
+      if (lastDone?.workout?.session_day && days.includes(lastDone.workout.session_day)) {
         const lastIdx = days.indexOf(lastDone.workout.session_day);
         suggested = days[(lastIdx + 1) % days.length] || days[0];
       }
@@ -207,25 +207,41 @@ async function loadSessionSelect() {
         const s = programData.schedule[suggested];
         document.getElementById('sug-name').textContent = s.name;
         document.getElementById('sug-meta').textContent =
-          `${DAYS_IT[suggested]} · ${s.exercises?.length || 0} esercizi${s.cardio ? ' + ' + s.cardio.type : ''}`;
+          `${s.session_id ? s.session_id + ' · ' : ''}${DAYS_IT[suggested]} · ${s.exercises?.length || 0} esercizi${s.durata_stimata_min ? ' · ~' + s.durata_stimata_min + ' min' : ''}${s.cardio ? ' + ' + s.cardio.type : ''}`;
         document.getElementById('suggested-card').style.display = 'block';
         document.getElementById('sug-btn').onclick = () => startWithSession(suggested);
       }
 
-      // All sessions list
+      // All sessions list (main rotation + optional extra_sessions)
       const listEl = document.getElementById('all-sessions');
-      listEl.innerHTML = days.map(d => {
+      const mainHtml = days.map(d => {
         const s = programData.schedule[d];
         const isToday = d === dow;
         return `
           <div class="ss-card ${isToday ? 'card-o' : ''}" onclick="startWithSession('${d}')">
             <div>
-              <div class="ss-name">${s.name}</div>
-              <div class="ss-meta">${DAYS_IT[d]}${s.time ? ' · ' + s.time : ''} · ${s.exercises?.length||0} esercizi${s.cardio ? ' · 🏃 ' + s.cardio.type : ''}</div>
+              <div class="ss-name">${s.session_id ? `<span style="color:var(--accent);font-size:12px;margin-right:6px">${s.session_id}</span>` : ''}${s.name}</div>
+              <div class="ss-meta">${DAYS_IT[d]}${s.time ? ' · ' + s.time : ''} · ${s.exercises?.length||0} esercizi${s.durata_stimata_min ? ' · ~' + s.durata_stimata_min + ' min' : ''}${s.cardio ? ' · 🏃 ' + s.cardio.type : ''}</div>
+              ${s.se_hai_poco_tempo ? `<div style="font-size:11px;color:var(--t3);margin-top:3px">⏱ ${s.se_hai_poco_tempo}</div>` : ''}
             </div>
             <button class="btn btn-o btn-sm" style="flex-shrink:0">▶️</button>
           </div>`;
       }).join('');
+
+      const extras = Array.isArray(programData.extra_sessions) ? programData.extra_sessions : [];
+      const extraHtml = extras.length ? `
+        <div class="sdiv" style="margin-top:16px">Opzionali / Alternative</div>
+        ${extras.map((s, idx) => `
+          <div class="ss-card" onclick="startExtraSession(${idx})" style="border-left:3px solid var(--orange)">
+            <div>
+              <div class="ss-name"><span style="color:var(--orange);font-size:12px;margin-right:6px">${s.session_id || 'EXTRA'}</span>${s.name}</div>
+              <div class="ss-meta">${s.exercises?.length||0} esercizi${s.durata_stimata_min ? ' · ~' + s.durata_stimata_min + ' min' : ''}</div>
+              ${s.quando ? `<div style="font-size:11px;color:var(--t3);margin-top:3px">${s.quando}</div>` : ''}
+            </div>
+            <button class="btn btn-ghost btn-sm" style="flex-shrink:0">▶️</button>
+          </div>`).join('')}` : '';
+
+      listEl.innerHTML = mainHtml + extraHtml;
 
       if (!sessionData) {
         // Se la stessa sessione risulta già completata oggi, lo stato locale è un residuo: scartalo
@@ -283,11 +299,45 @@ window.startWithSession = async function(dayKey) {
   }
 
   buildExState(session, dayKey, prevLog, exerciseTips, progressionTips);
-  sessionData = { dayKey, name: session.name, session_id: session.session_id || session.id || null, cardio: session.cardio || null, lastCoachSummary };
+  sessionData = {
+    dayKey,
+    name: session.name,
+    session_id: session.session_id || session.id || null,
+    cardio: session.cardio || null,
+    lastCoachSummary,
+    palestra: programData?.palestra_default || 'casa',
+    isExtra: false
+  };
   const weekNum = getCurrentWeek();
   const totalWeeks = programData?.weeks || 12;
   const weekLabel = weekNum ? ` · Sett. ${weekNum}/${totalWeeks}` : '';
   launchActive(session.name, `${DAYS_IT[dayKey]} · ${session.exercises?.length||0} esercizi${weekLabel}`);
+};
+
+window.startExtraSession = async function(extraIdx) {
+  const session = programData?.extra_sessions?.[extraIdx];
+  if (!session) { showToast('Sessione non trovata', 'err'); return; }
+  const extraKey = session.session_id || `extra_${extraIdx}`;
+  let prevLog = null;
+  try {
+    const lastSnap = await getDoc(doc(db, 'users', getUserId(), 'last_sessions', extraKey));
+    if (lastSnap.exists()) {
+      prevLog = { workout: { exercises: lastSnap.data().exercises } };
+    }
+  } catch (e) {}
+
+  buildExState(session, extraKey, prevLog, [], []);
+  sessionData = {
+    dayKey: extraKey,
+    name: session.name,
+    session_id: session.session_id || extraKey,
+    cardio: session.cardio || null,
+    lastCoachSummary: null,
+    palestra: programData?.palestra_default || 'fuori',
+    isExtra: true,
+    keepDayOff: session.session_id === 'MICRO-DELT'
+  };
+  launchActive(session.name, `${session.session_id || 'Opzionale'} · ${session.exercises?.length||0} esercizi${session.durata_stimata_min ? ' · ~' + session.durata_stimata_min + ' min' : ''}`);
 };
 
 function buildExState(session, dayKey, prevLog, tips, progTips) {
@@ -309,6 +359,11 @@ function buildExState(session, dayKey, prevLog, tips, progTips) {
 
     return {
       name: ex.name,
+      ordine: ex.ordine || null,
+      abbinato_con: ex.abbinato_con || null,
+      muscoli: ex.muscoli || null,
+      descrizione: ex.descrizione || null,
+      errori_da_evitare: ex.errori_da_evitare || null,
       rest_seconds: ex.rest_seconds || 90,
       notes: ex.notes || '',
       tip,
@@ -330,8 +385,8 @@ function buildExState(session, dayKey, prevLog, tips, progTips) {
       sets: isBlock ? [] : Array.from({ length: setCount }, (_, i) => {
         const prevSet = prevEx?.sets?.[i];
         let w = prevSet?.weight ?? (ex.weight_per_set?.[i] || 0);
-        // Se il tip dice di aumentare, pre-compila il nuovo peso
-        if (progTip?.action === 'increase' && progTip.new_weight && w > 0) {
+        // Se il tip dice di aumentare (e non siamo in palestra fuori casa), pre-compila il nuovo peso
+        if (programData?.palestra_default !== 'fuori' && progTip?.action === 'increase' && progTip.new_weight && w > 0) {
           w = progTip.new_weight;
         }
         return {
@@ -410,13 +465,33 @@ window.showMethodGuide = function() {
 
   const setsHtml = regole.straight_sets ? `
     <div style="margin-bottom:14px">
-      <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1px;margin-bottom:6px">REGOLA SERIE</div>
-      <div style="font-size:12px;color:var(--t2)">${regole.straight_sets}</div>
+      <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1px;margin-bottom:6px">REGOLA SERIE & ABBINAMENTI</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:6px">${regole.straight_sets}</div>
+      ${regole.abbinamenti ? `<div style="font-size:12px;color:var(--t2);margin-bottom:6px"><b>Abbinamenti (2a/2b, 3a/3b):</b> ${regole.abbinamenti}</div>` : ''}
+      ${regole.unilaterali ? `<div style="font-size:12px;color:var(--t2)"><b>Unilaterali:</b> ${regole.unilaterali}</div>` : ''}
+    </div>` : '';
+
+  const donHtml = regole.dopo_la_donazione ? `
+    <div style="margin-bottom:14px;padding:10px;background:rgba(255,69,58,0.08);border:1px solid rgba(255,69,58,0.2);border-radius:8px">
+      <div style="font-size:10px;font-weight:800;color:var(--red);letter-spacing:1px;margin-bottom:4px">🩸 DOPO LA DONAZIONE (21/12)</div>
+      <div style="font-size:12px;color:var(--t2)">${regole.dopo_la_donazione}</div>
+    </div>` : '';
+
+  const esclHtml = regole.esclusi ? `
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1px;margin-bottom:6px">ESERCIZI ESCLUSI</div>
+      <div style="font-size:12px;color:var(--t2)">${regole.esclusi}</div>
+    </div>` : '';
+
+  const riscHtml = programData?.riscaldamento?.mattina?.step?.length ? `
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1px;margin-bottom:6px">RISCALDAMENTO (${programData.riscaldamento.mattina.durata_min || 8} MIN)</div>
+      ${programData.riscaldamento.mattina.step.map(s => `<div style="font-size:12px;color:var(--t2);padding:2px 0">• ${s}</div>`).join('')}
     </div>` : '';
 
   showModal({
-    title: 'ℹ️ Guida Fase 3',
-    text: `${bloccoHtml}${setsHtml}${avanzHtml}${intHtml}${sicurHtml}`,
+    title: `ℹ️ Guida ${programData?.fase || 'Scheda'}`,
+    text: `${bloccoHtml}${donHtml}${setsHtml}${avanzHtml}${intHtml}${riscHtml}${sicurHtml}${esclHtml}`,
     confirmLabel: 'OK, capito!'
   });
 };
@@ -688,20 +763,29 @@ function renderExCard(ex, ei) {
     supersetInfo = `<span style="font-size:11px;color:var(--orange);font-weight:600;margin-left:4px">(B: ${ex.rip_min_b}-${ex.rip_max_b} rip)</span>`;
   }
 
+  const hasInfo = !!(ex.notes || ex.descrizione || ex.errori_da_evitare || ex.muscoli);
+  const ordDisplay = ex.ordine ? ex.ordine : `#${ei + 1}`;
+  const infoBodyParts = [];
+  if (ex.muscoli) infoBodyParts.push(`<div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:4px">🎯 ${ex.muscoli}</div>`);
+  if (ex.descrizione) infoBodyParts.push(`<div style="margin-bottom:6px">${ex.descrizione}</div>`);
+  if (ex.errori_da_evitare) infoBodyParts.push(`<div style="color:var(--orange);margin-bottom:4px"><b>⚠️ Errori da evitare:</b> ${ex.errori_da_evitare}</div>`);
+  if (ex.notes) infoBodyParts.push(`<div style="color:var(--t2)"><b>📝 Nota:</b> ${ex.notes}</div>`);
+
   return `
     <div class="ex-live ${allDone ? 'completed' : ''}" id="exlive-${ei}">
       <div class="ex-head">
-        <span class="ex-name"><span style="color:var(--t3);font-weight:800;margin-right:4px">#${ei + 1}</span>${ex.name}</span>
+        <span class="ex-name"><span style="color:var(--t3);font-weight:800;margin-right:5px">${ordDisplay}</span>${ex.name}</span>
         <div style="display:flex;gap:8px;align-items:center">
-          ${ex.notes ? `<button class="btn-icon" style="width:34px;height:34px;font-size:14px" onclick="toggleNote(${ei})">ℹ️</button>` : ''}
+          ${hasInfo ? `<button class="btn-icon" style="width:34px;height:34px;font-size:14px" onclick="toggleNote(${ei})">ℹ️</button>` : ''}
           ${ex.variante_sicura ? `<button class="btn-icon" style="width:34px;height:34px;font-size:13px" onclick="window.toggleVariant(${ei})">🔄</button>` : ''}
           ${allDone ? '<span class="badge badge-g">✓</span>' : `<span style="font-size:12px;color:var(--t2)">⏱ ${ex.rest_seconds}s</span>`}
         </div>
       </div>
 
-      ${metaParts.length ? `
+      ${metaParts.length || ex.abbinato_con ? `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 8px;font-size:12px;color:var(--t2)">
-        <span style="font-weight:700;color:var(--t1)">${metaParts.join(' · ')}</span>
+        ${metaParts.length ? `<span style="font-weight:700;color:var(--t1)">${metaParts.join(' · ')}</span>` : ''}
+        ${ex.abbinato_con ? `<span style="font-size:10px;padding:1px 6px;background:rgba(124,111,255,0.12);border:1px solid rgba(124,111,255,0.3);border-radius:4px;color:var(--accent);font-weight:700">⇄ ALTERNA CON ${ex.abbinato_con}</span>` : ''}
         ${ex.superset ? '<span style="font-size:10px;padding:1px 6px;background:rgba(255,165,0,0.12);border:1px solid rgba(255,165,0,0.25);border-radius:4px;color:var(--orange);font-weight:700">SUPERSET</span>' : ''}
         ${ex.per_lato ? '<span style="font-size:10px;padding:1px 6px;background:rgba(20,184,166,0.1);border:1px solid rgba(20,184,166,0.2);border-radius:4px;color:rgb(20,184,166);font-weight:700">/LATO</span>' : ''}
         ${supersetInfo}
@@ -741,7 +825,7 @@ function renderExCard(ex, ei) {
       </div>` : ''}
 
       ${ex.variante_sicura ? `<div class="ex-note" id="evar-${ei}" style="display:none;border-left:2px solid var(--orange);padding-left:10px"><b style="color:var(--orange)">Variante sicura:</b> ${ex.variante_sicura}</div>` : ''}
-      ${ex.notes ? `<div class="ex-note" id="enote-${ei}">${ex.notes}</div>` : ''}
+      ${hasInfo ? `<div class="ex-note" id="enote-${ei}">${infoBodyParts.join('')}</div>` : ''}
 
       ${isBlock ? `
       <div style="margin:8px 0">
@@ -1049,6 +1133,10 @@ window.launchCustom = function() {
 
 // ── Progressione smart ────────────────────────────────────
 function calcProgressionTips() {
+  // Palestra fuori casa / transizione: i carichi NON entrano nella progressione
+  if (programData?.palestra_default === 'fuori' || sessionData?.palestra === 'fuori') {
+    return [];
+  }
   const weekNum = getCurrentWeek();
   const noIncrease = (weekNum && (weekNum <= 2 || weekNum === 7));
   const tips = [];
@@ -1101,11 +1189,16 @@ window.finishSession = async function() {
   restEndTime = 0;
 
   const cardioDone = document.getElementById('cardio-done')?.checked || false;
-  const sessionNotes = exState.map(ex => ex.user_note).filter(Boolean).join(' | ');
+  const palestraVal = sessionData?.palestra || programData?.palestra_default || 'casa';
+  const sessionNotesRaw = exState.map(ex => ex.user_note).filter(Boolean).join(' | ');
+  const sessionNotes = palestraVal === 'fuori' && !sessionNotesRaw.toLowerCase().includes('palestra fuori')
+    ? (sessionNotesRaw ? `palestra fuori | ${sessionNotesRaw}` : 'palestra fuori')
+    : sessionNotesRaw;
   const workoutLog = {
     session_day:      sessionData.dayKey,
     session_name:     sessionData.name,
     session_id:       sessionData.session_id || null,
+    palestra:         palestraVal,
     duration_seconds: sessionSec,
     notes:            sessionNotes,
     completed:        true,
@@ -1132,8 +1225,12 @@ window.finishSession = async function() {
   };
 
   try {
-    await setDoc(doc(db, 'users', getUserId(), 'daily_logs', TODAY),
-      { workout: workoutLog, date: TODAY }, { merge: true });
+    const logPayload = { workout: workoutLog, date: TODAY };
+    // Le kcal seguono la seduta (tranne micro-seduta elastico giorni OFF)
+    if (!sessionData?.keepDayOff) {
+      logPayload.is_training_day = true;
+    }
+    await setDoc(doc(db, 'users', getUserId(), 'daily_logs', TODAY), logPayload, { merge: true });
 
     // Salva ultima sessione per pre-compilazione pesi
     await setDoc(doc(db, 'users', getUserId(), 'last_sessions', sessionData.dayKey), {

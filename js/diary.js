@@ -36,18 +36,29 @@ const EVENTO_COLORI = {
   micro_check: '#3a86ff', check_completo: '#3a86ff',
   cancello: '#ffc300',
   fase: '#b5179e',
-  traguardo: '#30d158'
+  traguardo: '#30d158',
+  pasto_libero: '#ff9f0a',
+  viaggio: '#64d2ff',
+  donazione: '#ff453a',
+  blocco_scheda: '#bf5af2',
+  scadenza: '#5e5ce6'
 };
 
 const EVENTO_ICONE = {
   micro_check: '📋', check_completo: '📸',
   cancello: '🚪', fase: '🏁',
-  traguardo: '🏆'
+  traguardo: '🏆',
+  pasto_libero: '🍽️',
+  viaggio: '🚗',
+  donazione: '🩸',
+  blocco_scheda: '🔄',
+  scadenza: '📦'
 };
 
 const FASE_COLORI = {
   'cut': '#ff453a', 'transizione': '#ffc300',
-  'lean bulk': '#30d158', 'definizione': '#3a86ff'
+  'costruzione': '#30d158', 'lean bulk': '#30d158',
+  'definizione': '#3a86ff', 'ricarica': '#a855f7'
 };
 
 async function init() {
@@ -110,7 +121,7 @@ async function init() {
         orderBy('data')
       ));
       calendarEvents = evSnap.docs
-        .filter(d => d.id !== '_ricorrenze')
+        .filter(d => !d.id.startsWith('_ricorrenze') && d.data().active !== false)
         .map(d => ({ ...d.data(), _id: d.id }));
       renderGrid(currentMonth.getFullYear(), currentMonth.getMonth());
     } catch(e) { /* non-critical */ }
