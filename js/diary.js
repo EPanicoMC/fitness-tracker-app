@@ -77,12 +77,16 @@ async function init() {
   // Render immediato (sincrono/offline) per evitare qualsiasi spinner bloccato mentre Firestore risponde
   refreshPredictiveDashboards({ persist: false }).catch(() => {});
 
+  // Intervallo ultimi 120 giorni su __name__ ASC (usa l'indice nativo Firestore senza richiedere indici compositi)
+  const cutoffDate = new Date(TODAY + 'T12:00:00');
+  cutoffDate.setDate(cutoffDate.getDate() - 120);
+  const cutoff120Str = cutoffDate.toISOString().split('T')[0];
+
   const refs = [
     collection(db, 'users', userId, 'programs'),
     query(
       collection(db, 'users', userId, 'daily_logs'),
-      orderBy('__name__', 'desc'),
-      limit(120)
+      where('__name__', '>=', cutoff120Str)
     ),
     doc(db, 'users', userId, 'settings', 'app'),
     collection(db, 'users', userId, 'diet_plans')
@@ -100,19 +104,18 @@ async function init() {
       activeDiets.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
       _dietPlanCache = activeDiets[0] || null;
 
-      if (logsSnap?.docs) {
-        logsSnap.docs.forEach(d => {
-          const data = d.data();
-          const dt = data?.date || d.id;
-          if (data && /^\d{4}-\d{2}-\d{2}$/.test(dt)) {
-            allRecentLogs[dt] = { ...data, date: dt };
-          }
-        });
-      }
+      const sortedLogDocs = [...(logsSnap?.docs || [])].sort((a, b) => b.id.localeCompare(a.id));
+      sortedLogDocs.forEach(d => {
+        const data = d.data();
+        const dt = data?.date || d.id;
+        if (data && /^\d{4}-\d{2}-\d{2}$/.test(dt)) {
+          allRecentLogs[dt] = { ...data, date: dt };
+        }
+      });
 
-      const lastCompleted = logsSnap?.docs
-        ?.map(d => d.data())
-        ?.find(d => d && d.workout?.completed);
+      const lastCompleted = sortedLogDocs
+        .map(d => d.data())
+        .find(d => d && d.workout?.completed);
 
       try { renderNextSession(lastCompleted); } catch(e) { console.error('renderNextSession error:', e); }
       try { buildWeekView(); } catch(e) { console.error('buildWeekView error:', e); }

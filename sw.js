@@ -1,4 +1,4 @@
-const CACHE = 'ft-v111';
+const CACHE = 'ft-v112';
 // Cache separata per librerie CDN con URL versionato (contenuto immutabile):
 // non viene svuotata ai bump di CACHE, così l'SDK Firebase non va riscaricato a ogni deploy.
 const CDN_CACHE = 'ft-cdn-v1';
